@@ -1,5 +1,5 @@
 /**
- * CodeQuest — Interactive Leaderboard, Sorting/Filtering & Student Quick-Inspect Slide-Over Drawer
+ * CodeQuest — Интерактивна ранг-листа, систем на оценки (6–10), сортирање и Quick-Inspect споредба (МК)
  */
 (function (global) {
   'use strict';
@@ -25,18 +25,18 @@
     if (customRival && customRival.totalXp >= me.totalXp) {
       const gap = Math.max(1, customRival.totalXp - me.totalXp + 1);
       return `
-        <section class="rival-alert rival-alert--custom" aria-label="Active Rival Target">
+        <section class="rival-alert rival-alert--custom" aria-label="Активен ривал">
           <div class="rival-alert__left">
             <span class="rival-alert__icon">${CQ.Icons.ui('swords', 16)}</span>
             <p class="tabular">
-              <strong>Active Rival Target:</strong> You need <strong>${gap.toLocaleString()} XP</strong> to beat
-              <strong>${escapeHtml(customRival.username)}</strong> (Rank #${customRival.officialRank}, Grade ${customRival.officialGrade}).
+              <strong>Активен ривал:</strong> Ти недостигаат <strong>${gap.toLocaleString()} XP</strong> за да го престигнеш
+              <strong>${escapeHtml(customRival.username)}</strong> (Ранг #${customRival.officialRank}, Оценка ${customRival.officialGrade}).
             </p>
           </div>
           <div class="rival-alert__actions">
-            <button class="btn btn--sm btn--subtle" data-inspect-student="${customRival.id}">Compare</button>
-            <button class="btn btn--sm btn--primary" data-open-learn-tab="challenges">
-              ${CQ.Icons.ui('code', 14)} Overtake Now
+            <button class="btn btn--sm btn--subtle" data-inspect-student="${customRival.id}">Спореди</button>
+            <button class="btn btn--sm btn--primary" data-start-drill="random">
+              ${CQ.Icons.ui('code', 14)} Вежбај и престигни
             </button>
           </div>
         </section>
@@ -45,32 +45,32 @@
 
     if (!above) {
       return `
-        <section class="rival-alert rival-alert--champion" aria-label="Champion Status">
+        <section class="rival-alert rival-alert--champion" aria-label="Шампионски статус">
           <div class="rival-alert__left">
             <span class="rival-alert__icon">${CQ.Icons.trophy('gold', 18)}</span>
             <p class="tabular">
-              <strong>You hold Rank #1 (Grade 10).</strong>
-              Keep your ${me.accuracy}% accuracy and ${me.streak}-day streak sharp to defend the Gold Trophy.
+              <strong>Го држиш 1. место (Оценка 10).</strong>
+              Одржувај ја точноста од ${me.accuracy}% и серијата од ${me.streak} дена за да го задржиш Златниот трофеј.
             </p>
           </div>
-          <button class="btn btn--sm btn--subtle" data-open-learn-tab="challenges">Keep Practicing</button>
+          <button class="btn btn--sm btn--subtle" data-start-drill="random">Продолжи со вежбање</button>
         </section>
       `;
     }
 
     return `
-      <section class="rival-alert" aria-label="Rival Alert">
+      <section class="rival-alert" aria-label="Известување за ривал">
         <div class="rival-alert__left">
           <span class="rival-alert__icon">${CQ.Icons.ui('target', 16)}</span>
           <p class="tabular">
-            <strong>Rival Alert:</strong> You are only <strong>${xpToNextRank.toLocaleString()} XP</strong> behind
-            <strong>${escapeHtml(above.username)}</strong> for <strong>Rank #${above.rank}</strong> — ${escapeHtml(quickTip)}
+            <strong>Близу си до престигнување:</strong> Само <strong>${xpToNextRank.toLocaleString()} XP</strong> зад
+            <strong>${escapeHtml(above.username)}</strong> за <strong>Ранг #${above.rank}</strong> — ${escapeHtml(quickTip)}
           </p>
         </div>
         <div class="rival-alert__actions">
-          <button class="btn btn--sm btn--subtle" data-inspect-student="${above.id}">Inspect</button>
-          <button class="btn btn--sm btn--primary" data-open-learn-tab="challenges">
-            ${CQ.Icons.ui('code', 14)} Overtake Now
+          <button class="btn btn--sm btn--subtle" data-inspect-student="${above.id}">Спореди</button>
+          <button class="btn btn--sm btn--primary" data-start-drill="random">
+            ${CQ.Icons.ui('code', 14)} Престигни сега
           </button>
         </div>
       </section>
@@ -80,39 +80,39 @@
   function renderGradingStrip(totalStudents, isWeekly) {
     const top3Count = Math.max(1, Math.ceil(totalStudents * 0.03));
     return `
-      <section class="grading-strip" aria-label="Grading Rules Summary">
+      <section class="grading-strip" aria-label="Правила за оценување">
         <div class="grading-strip__items tabular">
           ${isWeekly ? `
             <span class="grading-strip__item">
               ${CQ.Icons.trophy('gold', 14)}
-              <strong>Weekly Top 5</strong> = Weekly Bonus XP (+40 to +150 XP)
+              <strong>Неделен Топ 5</strong> = Неделен бонус (+40 до +150 XP)
             </span>
             <span class="grading-strip__sep" aria-hidden="true"></span>
             <span class="grading-strip__item muted-xs">
-              Official Grades (6–10) always follow Overall Standings
+              Официјалните оценки (6–10) секогаш го следат Вкупниот пласман
             </span>
           ` : `
             <span class="grading-strip__item">
               ${CQ.Icons.trophy('gold', 14)}
-              <strong>#1</strong> = Grade 10
+              <strong>#1 место</strong> = Оценка 10
             </span>
             <span class="grading-strip__sep" aria-hidden="true"></span>
             <span class="grading-strip__item">
               ${CQ.Icons.trophy('silver', 14)}
-              <strong>#2–#5</strong> = Grade 9
+              <strong>#2–#5 место</strong> = Оценка 9
             </span>
             <span class="grading-strip__sep" aria-hidden="true"></span>
             <span class="grading-strip__item">
               ${CQ.Icons.vanguardDiamond(14)}
-              <strong>Top 3% (#1–#${top3Count})</strong> = Vanguard Bonus (+250 XP)
+              <strong>Топ 3% (#1–#${top3Count})</strong> = Посебно признание (+250 XP)
             </span>
             <span class="grading-strip__sep" aria-hidden="true"></span>
             <span class="grading-strip__item muted-xs">
-              ${CQ.Icons.ui('shield', 13)} Auto-ranked · 0 XP for guessing
+              ${CQ.Icons.ui('shield', 13)} Автоматско рангирање · 0 XP за погодување
             </span>
           `}
         </div>
-        <button class="link-btn" data-lb-tab="rules">Full Rules ${CQ.Icons.ui('arrowRight', 12)}</button>
+        <button class="link-btn" data-lb-tab="rules">Правила и XP ${CQ.Icons.ui('arrowRight', 12)}</button>
       </section>
     `;
   }
@@ -127,24 +127,24 @@
     const fourth = top5[3];
     const fifth = top5[4];
     const isWeekly = mode === 'weekly';
-    const xpLabel = isWeekly ? 'Weekly XP' : 'Total XP';
+    const xpLabel = isWeekly ? 'Неделни XP' : 'Вкупно XP';
 
     function podiumCard(stu, placeClass, metal, rankNum) {
       if (!stu) return '';
       const isMe = stu.id === CQ.App.state.activeStudentId;
       const isRival = stu.id === CQ.App.state.rivalStudentId;
       const tagText = isWeekly
-        ? `WEEKLY #${rankNum} · +${stu.weeklyBonusXp} BONUS`
-        : `RANK #${rankNum} · GRADE ${stu.officialGrade}`;
+        ? `НЕДЕЛЕН #${rankNum} · +${stu.weeklyBonusXp} БОНУС`
+        : `РАНГ #${rankNum} · ОЦЕНКА ${stu.officialGrade}`;
 
       return `
-        <article class="podium-card interactive-card podium-card--${placeClass} ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Click to inspect & compare stats">
+        <article class="podium-card interactive-card podium-card--${placeClass} ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Кликни за споредба на статистика">
           <div class="podium-card__top">
             <span class="rank-esports-tag rank-esports-tag--${placeClass} tabular">
               ${CQ.Icons.trophy(metal, 14)} ${tagText}
             </span>
-            ${(!isWeekly && stu.isTop3Percent) ? `<span class="vanguard-inline" title="Top 3% Vanguard Bonus Award">${CQ.Icons.vanguardDiamond(12)} TOP 3%</span>` : ''}
-            ${isWeekly ? `<span class="grade-pill grade-pill--${stu.officialGrade} tabular">Gr ${stu.officialGrade}</span>` : ''}
+            ${(!isWeekly && stu.isTop3Percent) ? `<span class="vanguard-inline" title="Топ 3% Посебно признание">${CQ.Icons.vanguardDiamond(12)} ТОП 3%</span>` : ''}
+            ${isWeekly ? `<span class="grade-pill grade-pill--${stu.officialGrade} tabular">Оц. ${stu.officialGrade}</span>` : ''}
           </div>
 
           <div class="podium-card__identity">
@@ -152,10 +152,10 @@
             <div class="podium-card__identity-text">
               <div class="podium-card__name-row">
                 <h3 class="podium-card__name">${escapeHtml(stu.username)}</h3>
-                ${isMe ? '<span class="you-pill">YOU</span>' : ''}
-                ${isRival ? '<span class="rival-pill">RIVAL</span>' : ''}
+                ${isMe ? '<span class="you-pill">ТИ</span>' : ''}
+                ${isRival ? '<span class="rival-pill">РИВАЛ</span>' : ''}
               </div>
-              <p class="podium-card__meta">Class ${escapeHtml(stu.classId)} · Lv. ${stu.level} ${escapeHtml(stu.levelTitle)}</p>
+              <p class="podium-card__meta">Клас ${escapeHtml(stu.classId)} · Ниво ${stu.level} ${escapeHtml(stu.levelTitle)}</p>
             </div>
           </div>
 
@@ -165,9 +165,9 @@
           </div>
 
           <div class="podium-card__stats tabular">
-            <div><span>Lessons</span><strong>${stu.lessonsCompleted}/${stu.totalLessons}</strong></div>
-            <div><span>Accuracy</span><strong>${stu.accuracy}%</strong></div>
-            <div><span>Streak</span><strong>${stu.streak}d</strong></div>
+            <div><span>Задачи</span><strong>${stu.lessonsCompleted}/${stu.totalLessons}</strong></div>
+            <div><span>Точност</span><strong>${stu.accuracy}%</strong></div>
+            <div><span>Серија</span><strong>${stu.streak}д</strong></div>
           </div>
         </article>
       `;
@@ -178,19 +178,19 @@
       const isMe = stu.id === CQ.App.state.activeStudentId;
       const isRival = stu.id === CQ.App.state.rivalStudentId;
       return `
-        <article class="elite-card interactive-card elite-card--rank${rankNum} ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Click to inspect & compare stats">
+        <article class="elite-card interactive-card elite-card--rank${rankNum} ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Кликни за споредба">
           <div class="elite-card__badge">${CQ.Icons.specialBadge(rankNum, 28)}</div>
           <div class="elite-card__avatar">${CQ.Icons.avatar(stu, 36)}</div>
           <div class="elite-card__info">
             <div class="elite-card__title-row">
               <strong>${escapeHtml(stu.username)}</strong>
-              ${isMe ? '<span class="you-pill">YOU</span>' : ''}
-              ${isRival ? '<span class="rival-pill">RIVAL</span>' : ''}
-              <span class="special-tag">${isWeekly ? `WEEKLY BONUS +${stu.weeklyBonusXp} XP` : badgeTitle}</span>
-              <span class="grade-pill grade-pill--${stu.officialGrade} tabular">GRADE ${stu.officialGrade}</span>
+              ${isMe ? '<span class="you-pill">ТИ</span>' : ''}
+              ${isRival ? '<span class="rival-pill">РИВАЛ</span>' : ''}
+              <span class="special-tag">${isWeekly ? `НЕДЕЛЕН БОНУС +${stu.weeklyBonusXp} XP` : badgeTitle}</span>
+              <span class="grade-pill grade-pill--${stu.officialGrade} tabular">ОЦЕНКА ${stu.officialGrade}</span>
             </div>
             <div class="elite-card__sub tabular">
-              Class ${escapeHtml(stu.classId)} · Lv. ${stu.level} · ${stu.lessonsCompleted}/${stu.totalLessons} lessons · ${stu.accuracy}% accuracy
+              Клас ${escapeHtml(stu.classId)} · Ниво ${stu.level} · ${stu.lessonsCompleted}/${stu.totalLessons} целини · ${stu.accuracy}% точност
             </div>
           </div>
           <div class="elite-card__xp tabular">
@@ -202,7 +202,7 @@
     }
 
     return `
-      <section class="top5-section" aria-label="Top 5 Ranked Students">
+      <section class="top5-section" aria-label="Топ 5 ученици">
         <div class="podium-grid">
           ${podiumCard(first, 'first', 'gold', 1)}
           ${podiumCard(second, 'second', 'silver', 2)}
@@ -211,8 +211,8 @@
 
         ${(fourth || fifth) ? `
           <div class="elite-grid">
-            ${eliteCard(fourth, 4, 'RANK #4 · ELITE CREST')}
-            ${eliteCard(fifth, 5, 'RANK #5 · HONOR CREST')}
+            ${eliteCard(fourth, 4, '4. МЕСТО · ЕЛИТНА ЗНАЧКА')}
+            ${eliteCard(fifth, 5, '5. МЕСТО · ПОЧЕСНА ЗНАЧКА')}
           </div>
         ` : ''}
       </section>
@@ -241,13 +241,13 @@
       const lessonPct = Math.round((stu.lessonsCompleted / (stu.totalLessons || 24)) * 100);
       const accClass = stu.accuracy >= 90 ? 'acc--high' : stu.accuracy >= 80 ? 'acc--mid' : 'acc--low';
       const deltaBadge = stu.rankDelta > 0
-        ? `<span class="trend trend--up tabular" title="Up ${stu.rankDelta} spots since last week">${CQ.Icons.ui('arrowUp', 12)}${stu.rankDelta}</span>`
+        ? `<span class="trend trend--up tabular" title="Подобрување за +${stu.rankDelta} места">${CQ.Icons.ui('arrowUp', 12)}${stu.rankDelta}</span>`
         : stu.rankDelta < 0
-          ? `<span class="trend trend--down tabular" title="Down ${Math.abs(stu.rankDelta)} spots since last week">${CQ.Icons.ui('arrowDown', 12)}${Math.abs(stu.rankDelta)}</span>`
-          : `<span class="trend trend--flat" title="Steady">${CQ.Icons.ui('minus', 11)}</span>`;
+          ? `<span class="trend trend--down tabular" title="Пад за ${Math.abs(stu.rankDelta)} места">${CQ.Icons.ui('arrowDown', 12)}${Math.abs(stu.rankDelta)}</span>`
+          : `<span class="trend trend--flat" title="Без промена">${CQ.Icons.ui('minus', 11)}</span>`;
 
       let html = `
-        <tr class="lb-row ${isMe ? 'lb-row--me' : ''} ${isRival ? 'lb-row--rival' : ''} ${extraClass || ''}" data-student-id="${stu.id}" data-inspect-student="${stu.id}" tabindex="0" title="Click to inspect &amp; challenge">
+        <tr class="lb-row ${isMe ? 'lb-row--me' : ''} ${isRival ? 'lb-row--rival' : ''} ${extraClass || ''}" data-student-id="${stu.id}" data-inspect-student="${stu.id}" tabindex="0" title="Кликни за споредба и предизвик">
           <td class="col-pos">
             <div class="pos-cell tabular">
               <span class="pos-indicator">${CQ.Icons.rankIndicator(stu.rank, 18)}</span>
@@ -261,20 +261,20 @@
               <div class="student-cell__body">
                 <div class="student-cell__name">
                   <strong>${escapeHtml(stu.username)}</strong>
-                  ${isMe ? '<span class="you-pill">YOU</span>' : ''}
-                  ${isRival ? '<span class="rival-pill">RIVAL</span>' : ''}
-                  ${(!isWeekly && stu.rank === 4) ? '<span class="special-tag">Elite Crest</span>' : ''}
-                  ${(!isWeekly && stu.rank === 5) ? '<span class="special-tag">Honor Crest</span>' : ''}
-                  ${(isWeekly && stu.weeklyBonusEligible) ? `<span class="weekly-bonus-pill tabular">Weekly Bonus +${stu.weeklyBonusXp}</span>` : ''}
-                  ${(!isWeekly && stu.isTop3Percent) ? `<span class="vanguard-inline" title="Top 3% Vanguard Bonus Award">${CQ.Icons.vanguardDiamond(11)} TOP 3%</span>` : ''}
+                  ${isMe ? '<span class="you-pill">ТИ</span>' : ''}
+                  ${isRival ? '<span class="rival-pill">РИВАЛ</span>' : ''}
+                  ${(!isWeekly && stu.rank === 4) ? '<span class="special-tag">Елитна значка</span>' : ''}
+                  ${(!isWeekly && stu.rank === 5) ? '<span class="special-tag">Почесна значка</span>' : ''}
+                  ${(isWeekly && stu.weeklyBonusEligible) ? `<span class="weekly-bonus-pill tabular">Бонус +${stu.weeklyBonusXp}</span>` : ''}
+                  ${(!isWeekly && stu.isTop3Percent) ? `<span class="vanguard-inline" title="Топ 3% Посебно признание">${CQ.Icons.vanguardDiamond(11)} ТОП 3%</span>` : ''}
                 </div>
-                <div class="student-cell__sub tabular">Class ${escapeHtml(stu.classId)} · ${stu.streak}d streak</div>
+                <div class="student-cell__sub tabular">Клас ${escapeHtml(stu.classId)} · ${stu.streak}д серија</div>
               </div>
             </div>
           </td>
           <td class="col-level">
             <div class="level-cell">
-              <span class="level-badge tabular">Lv. ${stu.level}</span>
+              <span class="level-badge tabular">Нв. ${stu.level}</span>
               <span class="level-name">${escapeHtml(stu.levelTitle)}</span>
             </div>
           </td>
@@ -291,12 +291,12 @@
             <div class="xp-cell tabular">
               <strong>${sortBy === 'weekly' ? `+${stu.weeklyXp.toLocaleString()} XP` : `${stu.totalXp.toLocaleString()} XP`}</strong>
               ${sortBy === 'weekly'
-                ? `<span class="muted-xs">${stu.totalXp.toLocaleString()} total</span>`
-                : `<span class="muted-xs">+${stu.weeklyXp} wk</span>`}
+                ? `<span class="muted-xs">${stu.totalXp.toLocaleString()} вкупно</span>`
+                : `<span class="muted-xs">+${stu.weeklyXp} нед.</span>`}
             </div>
           </td>
           <td class="col-grade num-col">
-            <span class="grade-pill grade-pill--${stu.officialGrade} tabular" title="${escapeHtml(stu.officialGradeReason)}">Grade ${stu.officialGrade}</span>
+            <span class="grade-pill grade-pill--${stu.officialGrade} tabular" title="${escapeHtml(stu.officialGradeReason)}">Оценка ${stu.officialGrade}</span>
           </td>
         </tr>
       `;
@@ -304,10 +304,10 @@
       if (isDefaultOrder && !extraClass) {
         if (!isWeekly && stu.rank === top3Cutoff) {
           html += `
-            <tr class="cutoff-row cutoff-row--vanguard" aria-label="Top 3% Vanguard Cutoff">
+            <tr class="cutoff-row cutoff-row--vanguard" aria-label="Топ 3% граница">
               <td colspan="7">
                 <div class="cutoff-line">
-                  <span>${CQ.Icons.vanguardDiamond(13)} TOP 3% VANGUARD BONUS CUTOFF — RANKS #1–#${top3Cutoff} OF ${ranked.length}</span>
+                  <span>${CQ.Icons.vanguardDiamond(13)} ГРАНИЦА ЗА ТОП 3% ПОСЕБНО ПРИЗНАНИЕ — РАНГ #1–#${top3Cutoff} ОД ${ranked.length} УЧЕНИЦИ</span>
                 </div>
               </td>
             </tr>
@@ -315,10 +315,10 @@
         }
         if (stu.rank === 5 && ranked.length > 5) {
           html += `
-            <tr class="cutoff-row cutoff-row--grade9" aria-label="Top 5 Cutoff">
+            <tr class="cutoff-row cutoff-row--grade9" aria-label="Топ 5 граница">
               <td colspan="7">
                 <div class="cutoff-line">
-                  <span>${CQ.Icons.ui('award', 13)} ${isWeekly ? 'WEEKLY BONUS CUTOFF — TOP 5 EARN EXTRA BONUS XP' : 'TOP 5 · GRADE 9 PROMOTION LINE — CROSS ABOVE THIS LINE FOR GRADE 9'}</span>
+                  <span>${CQ.Icons.ui('award', 13)} ${isWeekly ? 'НЕДЕЛЕН БОНУС — ТОП 5 ОСВОЈУВААТ ДОПОЛНИТЕЛНИ XP' : 'ТОП 5 · ЛИНИЈА ЗА ОЦЕНКА 9 — ПРЕМИНИ НАД ОВАА ЛИНИЈА ЗА ОЦЕНКА 9'}</span>
                 </div>
               </td>
             </tr>
@@ -332,12 +332,12 @@
     const activeCls = uiState.classFilter || 'ALL';
 
     return `
-      <section class="lb-table-card" aria-label="Student Rankings Table">
+      <section class="lb-table-card" aria-label="Табела со пласман">
         <div class="lb-table-toolbar">
           <div class="lb-table-toolbar__left">
-            <h3>Standings <span class="count-pill tabular">${filtered.length}</span></h3>
-            <div class="class-filter-pills" role="group" aria-label="Filter by Class">
-              <button class="filter-pill ${activeCls === 'ALL' ? 'is-active' : ''}" data-class-pill="ALL">All Classes</button>
+            <h3>Пласман <span class="count-pill tabular">${filtered.length}</span></h3>
+            <div class="class-filter-pills" role="group" aria-label="Филтер по клас">
+              <button class="filter-pill ${activeCls === 'ALL' ? 'is-active' : ''}" data-class-pill="ALL">Сите класови</button>
               ${CQ.CLASSES.map((c) => `
                 <button class="filter-pill ${activeCls === c.id ? 'is-active' : ''}" data-class-pill="${c.id}">
                   ${escapeHtml(c.id)}
@@ -348,19 +348,19 @@
 
           <div class="lb-table-toolbar__right">
             <div class="sort-control">
-              <label for="lb-sort-select" class="muted-xs">${CQ.Icons.ui('arrowUpDown', 13)} Sort</label>
+              <label for="lb-sort-select" class="muted-xs">${CQ.Icons.ui('arrowUpDown', 13)} Подреди</label>
               <select id="lb-sort-select">
-                <option value="xp" ${sortBy === 'xp' ? 'selected' : ''}>Total XP</option>
-                <option value="weekly" ${sortBy === 'weekly' ? 'selected' : ''}>Weekly Gain</option>
-                <option value="accuracy" ${sortBy === 'accuracy' ? 'selected' : ''}>Accuracy %</option>
-                <option value="lessons" ${sortBy === 'lessons' ? 'selected' : ''}>Lessons Done</option>
+                <option value="xp" ${sortBy === 'xp' ? 'selected' : ''}>Вкупно XP</option>
+                <option value="weekly" ${sortBy === 'weekly' ? 'selected' : ''}>Неделен раст</option>
+                <option value="accuracy" ${sortBy === 'accuracy' ? 'selected' : ''}>Точност %</option>
+                <option value="lessons" ${sortBy === 'lessons' ? 'selected' : ''}>Решени целини</option>
               </select>
             </div>
             <label class="search-box">
               ${CQ.Icons.ui('search', 14)}
-              <input type="search" id="lb-search-input" placeholder="Search student..." value="${escapeHtml(uiState.search || '')}" />
+              <input type="search" id="lb-search-input" placeholder="Пребарај ученик..." value="${escapeHtml(uiState.search || '')}" />
             </label>
-            <button class="btn btn--sm btn--subtle" id="btn-jump-me">Find Me</button>
+            <button class="btn btn--sm btn--subtle" id="btn-jump-me">Најди ме</button>
           </div>
         </div>
 
@@ -368,21 +368,21 @@
           <table class="lb-table">
             <thead>
               <tr>
-                <th>Rank</th>
-                <th>Student <span class="th-hint">(click row to inspect)</span></th>
-                <th>Level</th>
-                <th><button class="th-sort-btn ${sortBy === 'lessons' ? 'is-active' : ''}" data-sort-by="lessons">Lessons</button></th>
-                <th class="num-col"><button class="th-sort-btn ${sortBy === 'accuracy' ? 'is-active' : ''}" data-sort-by="accuracy">Accuracy</button></th>
-                <th class="num-col"><button class="th-sort-btn ${sortBy === 'xp' || sortBy === 'weekly' ? 'is-active' : ''}" data-sort-by="${sortBy === 'weekly' ? 'xp' : 'weekly'}">${sortBy === 'weekly' ? 'Weekly XP' : 'Total XP'}</button></th>
-                <th class="num-col">Official Grade</th>
+                <th>Ранг</th>
+                <th>Ученик <span class="th-hint">(кликни за споредба)</span></th>
+                <th>Ниво</th>
+                <th><button class="th-sort-btn ${sortBy === 'lessons' ? 'is-active' : ''}" data-sort-by="lessons">Напредок</button></th>
+                <th class="num-col"><button class="th-sort-btn ${sortBy === 'accuracy' ? 'is-active' : ''}" data-sort-by="accuracy">Точност</button></th>
+                <th class="num-col"><button class="th-sort-btn ${sortBy === 'xp' || sortBy === 'weekly' ? 'is-active' : ''}" data-sort-by="${sortBy === 'weekly' ? 'xp' : 'weekly'}">${sortBy === 'weekly' ? 'Неделни XP' : 'Вкупно XP'}</button></th>
+                <th class="num-col">Оценка</th>
               </tr>
             </thead>
             <tbody class="table-fade-in">
               ${displayRows.length > 0
                 ? displayRows.map((s) => buildRow(s)).join('')
-                : `<tr><td colspan="7" class="empty-row">No students matched "${escapeHtml(uiState.search)}".</td></tr>`}
+                : `<tr><td colspan="7" class="empty-row">Нема пронајдено ученици за „${escapeHtml(uiState.search)}“.</td></tr>`}
               ${(!meInDisplay && meFull) ? `
-                <tr class="lb-separator-row"><td colspan="7">Your Position</td></tr>
+                <tr class="lb-separator-row"><td colspan="7">Твоја позиција</td></tr>
                 ${buildRow(meFull, 'lb-row--pinned')}
               ` : ''}
             </tbody>
@@ -392,7 +392,7 @@
         ${(!query && filtered.length > 15) ? `
           <div class="lb-table-footer">
             <button class="btn btn--sm btn--subtle" id="btn-toggle-show-all">
-              ${showAll ? 'Show Top 15' : `Show All ${filtered.length} Students`}
+              ${showAll ? 'Прикажи Топ 15' : `Прикажи ги сите ${filtered.length} ученици`}
             </button>
           </div>
         ` : ''}
@@ -405,10 +405,10 @@
     const maxWeekly = Math.max(...standings.map((c) => c.avgWeeklyXp), 1);
 
     return `
-      <section class="class-league-card" aria-label="Class vs Class Competition">
+      <section class="class-league-card" aria-label="Класна лига">
         <div class="panel-card__head">
-          <h3>${CQ.Icons.ui('users', 16)} Class League Standings</h3>
-          <span class="muted-xs">Click any class to filter its roster</span>
+          <h3>${CQ.Icons.ui('users', 16)} Пласман по класови</h3>
+          <span class="muted-xs">Кликни на клас за филтрирање</span>
         </div>
         <div class="class-league-grid">
           ${standings.map((cls, idx) => `
@@ -416,13 +416,13 @@
               <div class="class-league-item__top">
                 <span class="class-rank-tag tabular">#${idx + 1}</span>
                 <strong>${escapeHtml(cls.name)}</strong>
-                <span class="muted-xs tabular">${cls.memberCount} students</span>
+                <span class="muted-xs tabular">${cls.memberCount} уч.</span>
               </div>
               <p class="class-league-item__track">${escapeHtml(cls.track)}</p>
               <div class="mini-track"><div class="mini-fill" style="width:${Math.round((cls.avgWeeklyXp / maxWeekly) * 100)}%"></div></div>
               <div class="class-league-item__metrics tabular">
-                <span>Avg Weekly: <strong>${cls.avgWeeklyXp} XP</strong></span>
-                <span>Accuracy: <strong>${cls.avgAccuracy}%</strong></span>
+                <span>Просек/нед: <strong>${cls.avgWeeklyXp} XP</strong></span>
+                <span>Точност: <strong>${cls.avgAccuracy}%</strong></span>
               </div>
             </div>
           `).join('')}
@@ -441,20 +441,20 @@
       <section class="lb-bottom-grid">
         <div class="panel-card">
           <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('trending', 16)} Most Improved This Week</h3>
-            <span class="muted-xs">Biggest climbers</span>
+            <h3>${CQ.Icons.ui('trending', 16)} Најголем напредок оваа недела</h3>
+            <span class="muted-xs">Напредок на секое ниво</span>
           </div>
           <div class="rising-list">
             ${rising.map((s) => `
               <div class="rising-item interactive-row ${s.id === state.activeStudentId ? 'is-me' : ''}" data-inspect-student="${s.id}" role="button" tabindex="0">
                 ${CQ.Icons.avatar(s, 32)}
                 <div class="rising-item__info">
-                  <strong>${escapeHtml(s.username)} ${s.id === state.activeStudentId ? '<span class="you-pill">YOU</span>' : ''}</strong>
-                  <span class="tabular">Rank #${s.rank} · Class ${escapeHtml(s.classId)} · ${s.accuracy}% acc</span>
+                  <strong>${escapeHtml(s.username)} ${s.id === state.activeStudentId ? '<span class="you-pill">ТИ</span>' : ''}</strong>
+                  <span class="tabular">Ранг #${s.rank} · Клас ${escapeHtml(s.classId)} · ${s.accuracy}% точ.</span>
                 </div>
                 <div class="rising-item__badge tabular">
                   <span class="delta delta--up">${CQ.Icons.ui('arrowUp', 12)}+${Math.max(1, s.rankDelta)}</span>
-                  <small>+${s.weeklyXp} XP/wk</small>
+                  <small>+${s.weeklyXp} XP/нед</small>
                 </div>
               </div>
             `).join('')}
@@ -463,17 +463,17 @@
 
         <div class="panel-card">
           <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('trophy', 16)} Weekly Hall of Fame</h3>
-            <span class="muted-xs">Resets Sunday 23:59</span>
+            <h3>${CQ.Icons.ui('trophy', 16)} Неделни победници (Hall of Fame)</h3>
+            <span class="muted-xs">Ресет во недела 23:59</span>
           </div>
           <div class="hof-list">
             ${state.hallOfFame.map((w) => `
               <div class="hof-week">
                 <div class="hof-week__label">${escapeHtml(w.week)}</div>
                 <div class="hof-winners">
-                  <div class="hof-winner hof-winner--gold"><span>1ST</span><strong>${escapeHtml(w.first.username)}</strong><em class="tabular">${w.first.weeklyXp} XP</em></div>
-                  <div class="hof-winner hof-winner--silver"><span>2ND</span><strong>${escapeHtml(w.second.username)}</strong><em class="tabular">${w.second.weeklyXp} XP</em></div>
-                  <div class="hof-winner hof-winner--bronze"><span>3RD</span><strong>${escapeHtml(w.third.username)}</strong><em class="tabular">${w.third.weeklyXp} XP</em></div>
+                  <div class="hof-winner hof-winner--gold"><span>1. МЕСТО</span><strong>${escapeHtml(w.first.username)}</strong><em class="tabular">${w.first.weeklyXp} XP</em></div>
+                  <div class="hof-winner hof-winner--silver"><span>2. МЕСТО</span><strong>${escapeHtml(w.second.username)}</strong><em class="tabular">${w.second.weeklyXp} XP</em></div>
+                  <div class="hof-winner hof-winner--bronze"><span>3. МЕСТО</span><strong>${escapeHtml(w.third.username)}</strong><em class="tabular">${w.third.weeklyXp} XP</em></div>
                 </div>
               </div>
             `).join('')}
@@ -491,7 +491,7 @@
       <section class="rules-guide-grid">
         <div class="panel-card">
           <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('bolt', 16)} How Students Earn XP</h3>
+            <h3>${CQ.Icons.ui('bolt', 16)} Како се освојуваат XP поени</h3>
           </div>
           <div class="xp-rules-list">
             ${CQ.XP_RULES.map((r) => `
@@ -509,24 +509,22 @@
 
         <div class="panel-card">
           <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('shield', 16)} Official Grading &amp; Anti-Spam Rules</h3>
+            <h3>${CQ.Icons.ui('shield', 16)} Правила за оценување и фер-плеј</h3>
           </div>
           <ul class="fair-play-list">
-            <li><strong>1st Place = Grade 10:</strong> Awarded to the #1 overall student along with the Gold Trophy.</li>
-            <li><strong>2nd–5th Place = Grade 9:</strong> Silver (#2), Bronze (#3), and Elite/Honor Crest Badges (#4–#5).</li>
-            <li><strong>Top 3% Vanguard Bonus:</strong> Ranks <strong>#1–#${top3Cutoff}</strong> (of ${overall.length}) receive Special Recognition &amp; +250 Bonus XP.</li>
-            <li><strong>Weekly Top 5 Bonus:</strong> Weekly sprints award extra Bonus XP without altering Official Grades 6–10.</li>
-            <li><strong>Zero XP for Guessing:</strong> Wrong guesses grant 0 XP, lower accuracy, and trigger an 8-second reflection cooldown after 2 misses.</li>
+            <li><strong>1. место = Оценка 10:</strong> Златен трофеј и оценка 10 за водечкиот ученик.</li>
+            <li><strong>2–5. место = Оценка 9:</strong> Сребрен (#2), Бронзен (#3) и Почесни значки (#4–#5).</li>
+            <li><strong>Топ 3% Признание:</strong> Учениците на <strong>#1–#${top3Cutoff}</strong> (од ${overall.length}) добиваат посебно признание и +250 бонус XP.</li>
+            <li><strong>Drill &amp; Practice повторување:</strong> При грешен одговор добиваш 0 XP, објаснување и автоматска слична задача додека не ја совладаш темата.</li>
+            <li><strong>Без спамирање одговори:</strong> Две последователни грешки активираат 8-секундна пауза за читање на помошта (Hint).</li>
           </ul>
-          <button class="btn btn--primary" data-open-learn-tab="challenges">Practice Fair-Play Challenges</button>
+          <button class="btn btn--primary" data-start-drill="random">Започни вежбање</button>
         </div>
       </section>
     `;
   }
 
-  /**
-   * Interactive Student Quick-Inspect Slide-Over Drawer (Side-by-Side Comparison + Challenge to Beat)
-   */
+  /* ======================== QUICK-INSPECT СПОРЕДБА НА УЧЕНИК ======================== */
   CQ.renderInspectDrawer = function (state, uiState) {
     const stuId = uiState.inspectStudentId;
     if (!stuId) return '';
@@ -551,10 +549,10 @@
 
     return `
       <div class="drawer-backdrop" id="inspect-backdrop" data-close-inspect="true">
-        <aside class="inspect-drawer" role="dialog" aria-modal="true" aria-label="Student Comparison">
+        <aside class="inspect-drawer" role="dialog" aria-modal="true" aria-label="Споредба на ученик">
           <div class="inspect-drawer__head">
-            <span class="eyebrow-pill">Quick Inspect</span>
-            <button class="icon-btn" data-close-inspect="true" aria-label="Close drawer">
+            <span class="eyebrow-pill">Брза споредба</span>
+            <button class="icon-btn" data-close-inspect="true" aria-label="Затвори">
               ${CQ.Icons.ui('x', 16)}
             </button>
           </div>
@@ -563,23 +561,23 @@
             ${CQ.Icons.avatar(target, 56)}
             <div>
               <div class="rank-tag-row">
-                <span class="rank-esports-tag tabular">RANK #${target.officialRank} · GRADE ${target.officialGrade}</span>
-                ${target.isOfficialTop3Percent ? `<span class="vanguard-inline">${CQ.Icons.vanguardDiamond(11)} TOP 3%</span>` : ''}
+                <span class="rank-esports-tag tabular">РАНГ #${target.officialRank} · ОЦЕНКА ${target.officialGrade}</span>
+                ${target.isOfficialTop3Percent ? `<span class="vanguard-inline">${CQ.Icons.vanguardDiamond(11)} ТОП 3%</span>` : ''}
               </div>
-              <h2>${escapeHtml(target.username)} ${isSelf ? '<span class="you-pill">YOU</span>' : ''}</h2>
-              <p class="muted-xs tabular">Class ${escapeHtml(target.classId)} · Lv. ${target.level} ${escapeHtml(target.levelTitle)}</p>
+              <h2>${escapeHtml(target.username)} ${isSelf ? '<span class="you-pill">ТИ</span>' : ''}</h2>
+              <p class="muted-xs tabular">Клас ${escapeHtml(target.classId)} · Ниво ${target.level} ${escapeHtml(target.levelTitle)}</p>
             </div>
           </div>
 
           ${!isSelf ? `
             <div class="inspect-gap-card ${xpDiff > 0 ? 'is-ahead' : 'is-behind'} tabular">
-              <span>Head-to-Head XP Gap</span>
+              <span>Разлика во XP поени</span>
               <strong>
                 ${xpDiff > 0
-                  ? `${escapeHtml(target.username)} leads you by ${xpDiff.toLocaleString()} XP`
+                  ? `${escapeHtml(target.username)} води пред тебе за ${xpDiff.toLocaleString()} XP`
                   : xpDiff < 0
-                    ? `You lead ${escapeHtml(target.username)} by ${Math.abs(xpDiff).toLocaleString()} XP`
-                    : 'Exact XP tie!'}
+                    ? `Водиш пред ${escapeHtml(target.username)} за ${Math.abs(xpDiff).toLocaleString()} XP`
+                    : 'Идентичен број на XP!'}
               </strong>
             </div>
           ` : ''}
@@ -587,51 +585,51 @@
           <div class="compare-section">
             <div class="compare-block">
               <div class="compare-block__head">
-                <span>Exercise Accuracy</span>
-                <span class="tabular"><strong>You ${me.accuracy}%</strong> vs ${target.accuracy}%</span>
+                <span>Точност на одговори</span>
+                <span class="tabular"><strong>Ти ${me.accuracy}%</strong> наспроти ${target.accuracy}%</span>
               </div>
               <div class="dual-bars">
-                <div class="dual-bar-row"><span>You</span><div class="mini-track"><div class="mini-fill" style="width:${me.accuracy}%"></div></div><strong class="tabular">${me.accuracy}%</strong></div>
+                <div class="dual-bar-row"><span>Ти</span><div class="mini-track"><div class="mini-fill" style="width:${me.accuracy}%"></div></div><strong class="tabular">${me.accuracy}%</strong></div>
                 <div class="dual-bar-row"><span>${escapeHtml(target.username.split('_')[0])}</span><div class="mini-track"><div class="mini-fill mini-fill--emerald" style="width:${target.accuracy}%"></div></div><strong class="tabular">${target.accuracy}%</strong></div>
               </div>
             </div>
 
             <div class="compare-block">
               <div class="compare-block__head">
-                <span>Completed Lessons</span>
-                <span class="tabular"><strong>You ${me.lessonsCompleted}</strong> vs ${target.lessonsCompleted}</span>
+                <span>Совладани целини</span>
+                <span class="tabular"><strong>Ти ${me.lessonsCompleted}</strong> наспроти ${target.lessonsCompleted}</span>
               </div>
               <div class="dual-bars">
-                <div class="dual-bar-row"><span>You</span><div class="mini-track"><div class="mini-fill" style="width:${myLessonPct}%"></div></div><strong class="tabular">${me.lessonsCompleted}/24</strong></div>
+                <div class="dual-bar-row"><span>Ти</span><div class="mini-track"><div class="mini-fill" style="width:${myLessonPct}%"></div></div><strong class="tabular">${me.lessonsCompleted}/24</strong></div>
                 <div class="dual-bar-row"><span>${escapeHtml(target.username.split('_')[0])}</span><div class="mini-track"><div class="mini-fill mini-fill--emerald" style="width:${tgtLessonPct}%"></div></div><strong class="tabular">${target.lessonsCompleted}/24</strong></div>
               </div>
             </div>
 
             <div class="compare-stats-row tabular">
               <div class="compare-stat-box">
-                <span class="muted-xs">Total XP</span>
+                <span class="muted-xs">Вкупно XP</span>
                 <strong>${target.totalXp.toLocaleString()}</strong>
-                <small>You: ${me.totalXp.toLocaleString()}</small>
+                <small>Ти: ${me.totalXp.toLocaleString()}</small>
               </div>
               <div class="compare-stat-box">
-                <span class="muted-xs">Weekly XP</span>
+                <span class="muted-xs">Неделни XP</span>
                 <strong>+${target.weeklyXp}</strong>
-                <small>You: +${me.weeklyXp}</small>
+                <small>Ти: +${me.weeklyXp}</small>
               </div>
               <div class="compare-stat-box">
-                <span class="muted-xs">Streak</span>
-                <strong>${target.streak}d</strong>
-                <small>You: ${me.streak}d</small>
+                <span class="muted-xs">Серија</span>
+                <strong>${target.streak}д</strong>
+                <small>Ти: ${me.streak}д</small>
               </div>
             </div>
           </div>
 
           <div class="inspect-badges">
-            <div class="muted-xs" style="margin-bottom:8px;">Unlocked Badges (${targetBadges.length})</div>
+            <div class="muted-xs" style="margin-bottom:8px;">Освоени награди (${targetBadges.length})</div>
             <div class="inspect-badge-chips">
               ${targetBadges.length > 0
                 ? targetBadges.map((b) => `<span class="inspect-badge-chip">${CQ.Icons.ui(b.icon, 13)} ${escapeHtml(b.name)}</span>`).join('')
-                : '<span class="muted-xs">Working toward first badge</span>'}
+                : '<span class="muted-xs">На пат кон првата награда</span>'}
             </div>
           </div>
 
@@ -639,11 +637,11 @@
             ${!isSelf ? `
               <button class="btn ${isRival ? 'btn--subtle' : 'btn--primary'}" style="width:100%" data-challenge-rival="${target.id}">
                 ${CQ.Icons.ui('swords', 15)}
-                ${isRival ? 'Active Rival Target (Click to Clear)' : `Challenge ${escapeHtml(target.username)} to Beat`}
+                ${isRival ? 'Активен ривал (Кликни за откажување)' : `Постави го ${escapeHtml(target.username)} како цел`}
               </button>
             ` : `
               <button class="btn btn--primary" style="width:100%" data-nav="profile" data-close-inspect="true">
-                Open My Full Profile
+                Отвори мој профил
               </button>
             `}
           </div>
@@ -670,24 +668,24 @@
         <header class="section-topbar">
           <div>
             <div class="eyebrow-row">
-              <span class="eyebrow-pill tabular">Week ${state.weekNumber}</span>
-              <span class="eyebrow-meta">Weekly bonus resets in <strong class="tabular" id="weekly-countdown">${String(cd.days).padStart(2, '0')}d ${String(cd.hours).padStart(2, '0')}h ${String(cd.minutes).padStart(2, '0')}m ${String(cd.seconds).padStart(2, '0')}s</strong></span>
+              <span class="eyebrow-pill tabular">Недела ${state.weekNumber}</span>
+              <span class="eyebrow-meta">Неделен ресет за <strong class="tabular" id="weekly-countdown">${String(cd.days).padStart(2, '0')}д ${String(cd.hours).padStart(2, '0')}ч ${String(cd.minutes).padStart(2, '0')}м ${String(cd.seconds).padStart(2, '0')}с</strong></span>
             </div>
-            <h1 class="page-title">Leaderboard</h1>
+            <h1 class="page-title">Ранг-листа и оценки</h1>
           </div>
 
-          <div class="segmented-tabs" role="tablist" aria-label="Leaderboard Views">
+          <div class="segmented-tabs" role="tablist" aria-label="Погледи на ранг-листата">
             <button class="seg-tab ${uiState.lbTab === 'overall' ? 'is-active' : ''}" data-lb-tab="overall" role="tab">
-              ${CQ.Icons.ui('trophy', 14)} Overall
+              ${CQ.Icons.ui('trophy', 14)} Вкупно
             </button>
             <button class="seg-tab ${uiState.lbTab === 'weekly' ? 'is-active' : ''}" data-lb-tab="weekly" role="tab">
-              ${CQ.Icons.ui('flame', 14)} Weekly Bonus
+              ${CQ.Icons.ui('flame', 14)} Неделен бонус
             </button>
             <button class="seg-tab ${uiState.lbTab === 'class' ? 'is-active' : ''}" data-lb-tab="class" role="tab">
-              ${CQ.Icons.ui('users', 14)} Class League
+              ${CQ.Icons.ui('users', 14)} Класови
             </button>
             <button class="seg-tab ${uiState.lbTab === 'rules' ? 'is-active' : ''}" data-lb-tab="rules" role="tab">
-              ${CQ.Icons.ui('info', 14)} Rules &amp; XP
+              ${CQ.Icons.ui('info', 14)} Правила &amp; XP
             </button>
           </div>
         </header>

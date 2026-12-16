@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="mk" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CodeQuest — HTML &amp; CSS Learning &amp; Leaderboard</title>
-  <meta name="description" content="CodeQuest HTML &amp; CSS learning platform for teens aged 15–18 with a streamlined dashboard, coding path, competitive leaderboard, and automatic grading system." />
+  <title>CodeQuest – Интерактивна образовна апликација за вежбање и утврдување на знаењата по информатика преку методот Drill and Practice</title>
+  <meta name="description" content="CodeQuest — интерактивна образовна Drill and Practice апликација по Информатика за ученици од 15 до 18 години со 9 теми, 5 типови задачи, адаптивно учење, Блумова таксономија и ранг-листа." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -13,40 +13,41 @@
 <body>
   <header class="topbar" role="banner">
     <div class="topbar-inner">
-      <button class="brand" data-nav="dashboard" aria-label="CodeQuest Home">
+      <button class="brand" data-nav="dashboard" aria-label="CodeQuest Почетна">
         <span class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         </span>
         <span class="brand-title">CodeQuest</span>
       </button>
 
-      <nav class="topnav" aria-label="Primary Navigation">
+      <nav class="topnav" aria-label="Главна навигација">
         <button class="topnav-tab is-active" data-nav="dashboard">
           <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-          <span>Dashboard</span>
+          <span>Почетна</span>
         </button>
 
         <button class="topnav-tab" data-nav="learn">
           <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          <span>Learn &amp; Code</span>
+          <span>Вежбај</span>
+          <span class="nav-mistakes-chip tabular" id="nav-mistakes-pill" hidden>2</span>
         </button>
 
         <button class="topnav-tab" data-nav="leaderboard">
           <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          <span>Leaderboard</span>
+          <span>Ранг-листа</span>
           <span class="nav-rank-chip tabular" id="nav-rank-pill">#7</span>
         </button>
 
         <button class="topnav-tab" data-nav="profile">
           <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-          <span>Profile &amp; Badges</span>
+          <span>Профил &amp; Статистика</span>
         </button>
       </nav>
 
       <div class="topbar-right" id="topbar-right"></div>
     </div>
 
-    <!-- Collapsible Demo / Teacher Controls Drawer (hidden by default so student UI stays clean) -->
+    <!-- Демо / Наставнички контроли (скриени по дифолт) -->
     <div class="demo-drawer" id="demo-drawer" hidden>
       <div class="demo-drawer-inner" id="demo-drawer-inner"></div>
     </div>
@@ -59,6 +60,7 @@
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script defer src="js/data.js"></script>
+  <script defer src="js/drill-bank.js"></script>
   <script defer src="js/engine.js"></script>
   <script defer src="js/icons.js"></script>
   <script defer src="js/views-leaderboard.js"></script>

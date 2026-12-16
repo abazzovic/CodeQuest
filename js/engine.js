@@ -5,7 +5,7 @@
   'use strict';
 
   const CQ = (global.CodeQuest = global.CodeQuest || {});
-  const STORAGE_KEY = 'codequest_leaderboard_state_v1';
+  const STORAGE_KEY = 'codequest_mk_drill_v2';
 
   CQ.getLevelInfo = function (totalXp) {
     const tiers = CQ.LEVEL_TITLES;
@@ -33,10 +33,10 @@
   };
 
   CQ.getStreakMultiplier = function (streak) {
-    if (streak >= 14) return { mult: 1.2, label: '+20% Streak Bonus' };
-    if (streak >= 7) return { mult: 1.1, label: '+10% Streak Bonus' };
-    if (streak >= 3) return { mult: 1.05, label: '+5% Streak Bonus' };
-    return { mult: 1.0, label: 'No streak bonus yet (reach 3 days)' };
+    if (streak >= 14) return { mult: 1.2, label: '+20% бонус за серија' };
+    if (streak >= 7) return { mult: 1.1, label: '+10% бонус за серија' };
+    if (streak >= 3) return { mult: 1.05, label: '+5% бонус за серија' };
+    return { mult: 1.0, label: 'Без бонус (достигни 3 дена)' };
   };
 
   /**
@@ -154,41 +154,40 @@
     if (rank === 1) {
       return {
         grade: 10,
-        label: 'Grade 10 · Apex Champion',
-        reason: '1st place ranking award',
+        label: 'Оценка 10 · Шампион',
+        reason: 'Награда за 1. место во вкупниот пласман',
         isRankingGrade: true
       };
     }
     if (rank >= 2 && rank <= 5) {
       return {
         grade: 9,
-        label: 'Grade 9 · Top 5 Honors',
-        reason: `Rank #${rank} (Top 2–5 ranking tier)`,
+        label: 'Оценка 9 · Топ 5',
+        reason: `Ранг #${rank} (Топ 2–5 пласман)`,
         isRankingGrade: true
       };
     }
-    // Mastery-based encouraging grades for ranks outside Top 5
     const lessonRatio = student.lessonsCompleted / (student.totalLessons || 24);
     if (student.accuracy >= 88 && lessonRatio >= 0.7) {
       return {
         grade: 8,
-        label: 'Grade 8 · Strong Mastery',
-        reason: 'High accuracy (88%+) & consistent lesson completion',
+        label: 'Оценка 8 · Одлично совладување',
+        reason: 'Висока точност (88%+) и редовно вежбање',
         isRankingGrade: false
       };
     }
     if (student.accuracy >= 78 && lessonRatio >= 0.45) {
       return {
         grade: 7,
-        label: 'Grade 7 · Solid Progress',
-        reason: 'Steady practice and growing HTML/CSS accuracy',
+        label: 'Оценка 7 · Стабилен напредок',
+        reason: 'Континуирано вежбање и раст на точноста',
         isRankingGrade: false
       };
     }
     return {
       grade: 6,
-      label: 'Grade 6 · Building Momentum',
-      reason: 'Keep completing lessons & exercises to level up your grade',
+      label: 'Оценка 6 · Почетно темпо',
+      reason: 'Продолжи со вежбање за повисока оценка',
       isRankingGrade: false
     };
   };
@@ -258,30 +257,26 @@
       nextRankProgressPct = Math.min(98, Math.max(12, Math.round(((me.metricXp - floorXp) / span) * 100)));
     }
 
-    // Actionable suggestion to close gap
     let quickTip = '';
     if (!above) {
-      quickTip = 'You hold #1! Maintain your accuracy and streak to defend Grade 10.';
-    } else if (xpToNextRank <= 65) {
-      quickTip = `1 Medium Exercise (+65 XP) or 1 Lesson (+80 XP) puts you ahead of ${above.username}!`;
-    } else if (xpToNextRank <= 150) {
-      quickTip = `1 Hard Challenge (+130 XP) or 2 Lessons will leapfrog you into Rank #${above.rank}!`;
+      quickTip = 'Го држиш 1. место! Одржувај ја точноста и серијата за Оценка 10.';
+    } else if (xpToNextRank <= 60) {
+      quickTip = `Реши 1 средна задача (+60 XP) за да го престигнеш ${above.username}!`;
+    } else if (xpToNextRank <= 130) {
+      quickTip = `1 напредна задача (+110 XP) или 2 средни задачи те носат на #${above.rank}!`;
     } else {
-      quickTip = `Complete a Practical Project (+220 XP) or Daily Quest to close the ${xpToNextRank} XP gap!`;
+      quickTip = `Реши серија Drill & Practice задачи или проект (+220 XP) за да ја затвориш разликата од ${xpToNextRank} XP.`;
     }
 
-    // Encouraging, non-discouraging personalized message
     let encouragement = '';
     if (me.rank === 1) {
-      encouragement = `Unstoppable leadership! Your ${me.accuracy}% accuracy and ${me.streak}-day streak earned you Grade 10 and the Top 3% Vanguard distinction.`;
+      encouragement = `Одлично водство! Твојата точност од ${me.accuracy}% и серија од ${me.streak} дена ти носат Оценка 10 и Топ 3% признание.`;
     } else if (me.rank <= 5) {
-      encouragement = `You're locked into the Top 5 (Grade 9)! Only ${xpToFirst.toLocaleString()} XP separates you from the #1 Gold Trophy & Grade 10.`;
+      encouragement = `Сигурно си во Топ 5 (Оценка 9)! Само ${xpToFirst.toLocaleString()} XP те делат од 1. место и Оценка 10.`;
     } else if (me.rankDelta > 0) {
-      encouragement = `Awesome momentum — you climbed +${me.rankDelta} ${me.rankDelta === 1 ? 'spot' : 'spots'} since last week with ${me.accuracy}% accuracy! Keep learning at your pace — Rank #${above.rank} is only ${xpToNextRank} XP away.`;
-    } else if (me.accuracy >= 88) {
-      encouragement = `Your ${me.accuracy}% exercise accuracy shows real HTML & CSS mastery — not guesswork! A few focused challenges will lift your rank rapidly.`;
+      encouragement = `Одличен напредок — скокна +${me.rankDelta} места од минатата недела со ${me.accuracy}% точност! Уште ${xpToNextRank} XP до #${above.rank}.`;
     } else {
-      encouragement = `Every lesson you finish builds lasting web skills. Focus on steady daily practice — you gained +${me.weeklyXp} XP this week and you're only ${xpToNextRank} XP from Rank #${above.rank}!`;
+      encouragement = `Секоја решена задача го утврдува твоето знаење по информатика. Само ${xpToNextRank} XP те делат од #${above.rank}!`;
     }
 
     return {
@@ -302,15 +297,15 @@
    * State Manager with localStorage persistence
    */
   function createDefaultActivity7d() {
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayNames = ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'];
     const baseXp = [120, 185, 95, 240, 160, 210, 113];
-    const baseActs = [2, 3, 2, 4, 3, 4, 2];
+    const baseActs = [2, 4, 2, 5, 3, 4, 2];
     const now = new Date();
     return baseXp.map((xp, idx) => {
       const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - idx));
       return {
-        label: idx === 6 ? 'Today' : dayNames[d.getDay()],
-        dateStr: `${d.getDate()}/${d.getMonth() + 1}`,
+        label: idx === 6 ? 'Денес' : dayNames[d.getDay()],
+        dateStr: `${d.getDate()}.${d.getMonth() + 1}`,
         xp,
         actions: baseActs[idx]
       };
@@ -325,19 +320,45 @@
       comboStreak: 0,
       students: CQ.createInitialStudents(),
       completedLessons: ['html-semantics', 'css-box-model'],
-      solvedExercises: {},        // exerciseId -> { attempts, earnedXp, firstTry }
-      exerciseAttempts: {},       // exerciseId -> { wrongCount, consecutiveWrong, cooldownUntil }
+      solvedExercises: {},
+      exerciseAttempts: {},
       completedProjects: [],
+      // Drill & Practice state (реален почетен напредок по 9-те теми)
+      solvedDrills: {
+        'prog-out-2': { firstTry: true, earnedXp: 60 },
+        'prog-fill-1': { firstTry: true, earnedXp: 60 },
+        'prog-dbg-1': { firstTry: true, earnedXp: 110 },
+        'alg-mcq-1': { firstTry: true, earnedXp: 30 },
+        'alg-tf-1': { firstTry: true, earnedXp: 30 },
+        'cond-out-1': { firstTry: true, earnedXp: 30 },
+        'cond-fill-1': { firstTry: true, earnedXp: 60 },
+        'loop-out-1': { firstTry: true, earnedXp: 30 },
+        'arr-mcq-1': { firstTry: true, earnedXp: 30 },
+        'sys-mcq-1': { firstTry: true, earnedXp: 30 },
+        'sys-tf-1': { firstTry: true, earnedXp: 30 },
+        'sys-mcq-2': { firstTry: true, earnedXp: 60 },
+        'num-mcq-1': { firstTry: true, earnedXp: 30 },
+        'num-mcq-2': { firstTry: true, earnedXp: 60 },
+        'net-mcq-1': { firstTry: true, earnedXp: 30 }
+      },
+      drillMistakes: ['cond-dbg-1', 'num-fill-1'],
+      drillAttempts: {},
+      adaptiveEnabled: true,
+      adaptiveDifficulty: 'medium',
+      adaptiveCorrectStreak: 0,
+      adaptiveWrongStreak: 0,
+      mistakesFixedCount: 3,
+      hintsUsedCount: 2,
       dailyTaskProgress: {
-        'dt-lesson': { count: 0, claimed: false },
-        'dt-exercise': { count: 0, claimed: false },
-        'dt-challenge': { count: 0, claimed: false }
+        'dt-drill': { count: 1, claimed: false },
+        'dt-mistakes': { count: 0, claimed: false },
+        'dt-hard': { count: 0, claimed: false }
       },
       dailyActivity7d: createDefaultActivity7d(),
       activityLog: [
-        { time: 'Today, 13:45', text: 'Completed lesson "Mastering the CSS Box Model"', xp: 88, type: 'lesson' },
-        { time: 'Today, 12:20', text: 'Kept 8-day learning streak active (+10% XP multiplier)', xp: 25, type: 'streak' },
-        { time: 'Yesterday', text: 'Finished "Flexbox Responsive Navbar" exercise on 1st try', xp: 75, type: 'exercise' }
+        { time: 'Денес, 13:45', text: 'Решена задача од „Бројни системи“ (Хексадецимален систем)', xp: 66, type: 'exercise' },
+        { time: 'Денес, 12:20', text: 'Одржана 8-дневна серија на вежбање (+10% бонус)', xp: 25, type: 'streak' },
+        { time: 'Вчера', text: 'Совладани 3 задачи од „Компјутерски системи“ (Хардвер и софтвер)', xp: 132, type: 'lesson' }
       ],
       hallOfFame: CQ.LAST_WEEK_WINNERS.slice(),
       theme: 'dark'
@@ -409,7 +430,7 @@
     state.dailyActivity7d[6].actions += 1;
 
     state.activityLog.unshift({
-      time: 'Just now',
+      time: 'Сега',
       text: reason,
       xp: finalXp,
       type: type || 'xp'
@@ -727,8 +748,293 @@
     return { days, hours, minutes, seconds };
   };
 
+  /* ==================== DRILL & PRACTICE ENGINE ==================== */
+
+  CQ.getTopicProgress = function (state, topicId) {
+    const qs = (CQ.DRILL_QUESTIONS || []).filter((q) => q.topicId === topicId);
+    const total = qs.length || 1;
+    const solved = qs.filter((q) => state.solvedDrills && state.solvedDrills[q.id]).length;
+    const mistakes = qs.filter((q) => (state.drillMistakes || []).includes(q.id)).length;
+    const pct = Math.round((solved / total) * 100);
+    return { solved, total, mistakes, pct };
+  };
+
+  CQ.getAllTopicsProgress = function (state) {
+    return (CQ.TOPICS || []).map((t) => Object.assign({}, t, CQ.getTopicProgress(state, t.id)));
+  };
+
+  CQ.getBloomStats = function (state) {
+    return (CQ.BLOOM_LEVELS || []).map((lvl) => {
+      const qs = (CQ.DRILL_QUESTIONS || []).filter((q) => q.bloom === lvl.id);
+      const total = qs.length || 1;
+      const solved = qs.filter((q) => state.solvedDrills && state.solvedDrills[q.id]).length;
+      return Object.assign({}, lvl, {
+        solved,
+        total,
+        pct: Math.round((solved / total) * 100)
+      });
+    });
+  };
+
+  CQ.shuffleArray = function (arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  };
+
   /**
-   * Lightweight, safe HTML + CSS syntax highlighter for the live split-screen editor.
+   * Builds a Drill & Practice session queue:
+   * - mode: 'topic' | 'random' | 'mistakes'
+   * - difficulty: 'adaptive' | 'all' | 'easy' | 'medium' | 'hard'
+   */
+  CQ.buildDrillSession = function (state, options) {
+    const opts = options || {};
+    const mode = opts.mode || 'topic';
+    const topicId = opts.topicId || 'programming';
+    const diff = opts.difficulty || (state.adaptiveEnabled ? 'adaptive' : 'all');
+    const allQs = CQ.DRILL_QUESTIONS || [];
+
+    let pool = [];
+    if (mode === 'mistakes') {
+      const mistakeIds = state.drillMistakes || [];
+      pool = allQs.filter((q) => mistakeIds.includes(q.id));
+    } else if (mode === 'random') {
+      pool = CQ.shuffleArray(allQs);
+      if (diff === 'easy' || diff === 'medium' || diff === 'hard') {
+        const filtered = pool.filter((q) => q.difficulty === diff);
+        if (filtered.length > 0) pool = filtered;
+      } else if (diff === 'adaptive') {
+        const targetDiff = state.adaptiveDifficulty || 'medium';
+        pool.sort((a, b) => (a.difficulty === targetDiff ? -1 : 1) - (b.difficulty === targetDiff ? -1 : 1));
+      }
+      pool = pool.slice(0, 6);
+    } else {
+      pool = allQs.filter((q) => q.topicId === topicId);
+      if (diff === 'easy' || diff === 'medium' || diff === 'hard') {
+        const filtered = pool.filter((q) => q.difficulty === diff);
+        if (filtered.length > 0) pool = filtered;
+      } else if (diff === 'adaptive') {
+        // Prioritize unsolved questions & match adaptive difficulty
+        const targetDiff = state.adaptiveDifficulty || 'medium';
+        pool = pool.slice().sort((a, b) => {
+          const aSolved = state.solvedDrills && state.solvedDrills[a.id] ? 1 : 0;
+          const bSolved = state.solvedDrills && state.solvedDrills[b.id] ? 1 : 0;
+          if (aSolved !== bSolved) return aSolved - bSolved;
+          const aMatch = a.difficulty === targetDiff ? 0 : 1;
+          const bMatch = b.difficulty === targetDiff ? 0 : 1;
+          return aMatch - bMatch;
+        });
+      }
+    }
+
+    return pool.map((q) => q.id);
+  };
+
+  CQ.findSimilarDrillQuestion = function (questionId, excludeIds) {
+    const allQs = CQ.DRILL_QUESTIONS || [];
+    const current = allQs.find((q) => q.id === questionId);
+    if (!current) return null;
+    const excluded = new Set(excludeIds || [questionId]);
+
+    // 1. Same similarGroup first
+    let match = allQs.find((q) => q.similarGroup === current.similarGroup && !excluded.has(q.id));
+    // 2. Otherwise another question from the same topic
+    if (!match) {
+      match = allQs.find((q) => q.topicId === current.topicId && !excluded.has(q.id));
+    }
+    return match || null;
+  };
+
+  /**
+   * Evaluates any of the 5 Drill & Practice question types (mcq, tf, fill, debug, output)
+   * with Adaptive Learning, Practice Mistakes queue, Anti-Spam cooldown, and XP rewards.
+   */
+  CQ.submitDrillAnswer = function (state, questionId, userAnswer) {
+    const q = (CQ.DRILL_QUESTIONS || []).find((item) => item.id === questionId);
+    const student = CQ.getActiveStudent(state);
+    if (!q || !student) return { status: 'error', message: 'Задачата не е пронајдена.' };
+
+    const now = Date.now();
+    const attemptRec = state.drillAttempts[questionId] || { wrongCount: 0, consecutiveWrong: 0, cooldownUntil: 0 };
+
+    if (attemptRec.cooldownUntil && now < attemptRec.cooldownUntil) {
+      const waitSec = Math.ceil((attemptRec.cooldownUntil - now) / 1000);
+      return {
+        status: 'cooldown',
+        waitSec,
+        message: `Кратка пауза (${waitSec}с): Прочитај ја помошта (Hint) пред да се обидеш повторно.`
+      };
+    }
+
+    let isCorrect = false;
+    if (q.type === 'mcq' || q.type === 'output') {
+      isCorrect = Number(userAnswer) === q.correctIndex;
+    } else if (q.type === 'tf') {
+      isCorrect = (userAnswer === true || userAnswer === 'true') === q.correctBool;
+    } else if (q.type === 'debug') {
+      isCorrect = Number(userAnswer) === q.correctLine;
+    } else if (q.type === 'fill') {
+      const cleaned = String(userAnswer || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      isCorrect = (q.acceptedAnswers || []).some((ans) => ans.toLowerCase() === cleaned);
+    }
+
+    const wasMistake = (state.drillMistakes || []).includes(questionId);
+    const alreadySolved = Boolean(state.solvedDrills && state.solvedDrills[questionId]);
+
+    // Update student accuracy
+    student.totalAnswered = (student.totalAnswered || 40) + 1;
+    if (isCorrect) {
+      student.totalCorrect = (student.totalCorrect || Math.round(student.totalAnswered * (student.accuracy / 100))) + 1;
+    } else {
+      student.totalCorrect = student.totalCorrect || Math.round((student.totalAnswered - 1) * (student.accuracy / 100));
+    }
+    student.accuracy = Math.max(40, Math.min(100, Math.round((student.totalCorrect / student.totalAnswered) * 100)));
+
+    let adaptiveNotice = null;
+
+    if (!isCorrect) {
+      attemptRec.wrongCount += 1;
+      attemptRec.consecutiveWrong += 1;
+      state.comboStreak = 0;
+      state.adaptiveCorrectStreak = 0;
+      state.adaptiveWrongStreak = (state.adaptiveWrongStreak || 0) + 1;
+
+      if (!wasMistake) {
+        state.drillMistakes = state.drillMistakes || [];
+        state.drillMistakes.push(questionId);
+      }
+
+      // Adaptive step-down after 2 consecutive mistakes
+      if (state.adaptiveEnabled && state.adaptiveWrongStreak >= 2) {
+        if (state.adaptiveDifficulty === 'hard') {
+          state.adaptiveDifficulty = 'medium';
+          adaptiveNotice = 'Адаптивно ниво прилагодено на „Средно“ за полесно утврдување.';
+        } else if (state.adaptiveDifficulty === 'medium') {
+          state.adaptiveDifficulty = 'easy';
+          adaptiveNotice = 'Адаптивно ниво прилагодено на „Лесно“ за зацврстување основи.';
+        }
+        state.adaptiveWrongStreak = 0;
+      }
+
+      let cooldownActivated = false;
+      if (attemptRec.consecutiveWrong >= 2) {
+        attemptRec.cooldownUntil = now + 8000;
+        cooldownActivated = true;
+      }
+      state.drillAttempts[questionId] = attemptRec;
+      CQ.saveState(state);
+
+      return {
+        status: 'wrong',
+        explanation: q.explanation,
+        hint: q.hint,
+        cooldownActivated,
+        adaptiveNotice,
+        accuracy: student.accuracy,
+        comboStreak: 0,
+        message: cooldownActivated
+          ? '0 XP за повторно погодување. Прочитај го објаснувањето — следен обид за 8 секунди.'
+          : 'Погрешен одговор (+0 XP). Задачата е додадена во „Повтори грешки“ и следува слична задача!'
+      };
+    }
+
+    // Correct answer!
+    attemptRec.consecutiveWrong = 0;
+    attemptRec.cooldownUntil = 0;
+    state.drillAttempts[questionId] = attemptRec;
+
+    // Remove from mistakes if fixed
+    if (wasMistake) {
+      state.drillMistakes = (state.drillMistakes || []).filter((id) => id !== questionId);
+      state.mistakesFixedCount = (state.mistakesFixedCount || 0) + 1;
+      if (state.dailyTaskProgress['dt-mistakes']) {
+        state.dailyTaskProgress['dt-mistakes'].count += 1;
+      }
+    }
+
+    // Adaptive step-up after 2 consecutive correct answers
+    state.adaptiveWrongStreak = 0;
+    state.adaptiveCorrectStreak = (state.adaptiveCorrectStreak || 0) + 1;
+    if (state.adaptiveEnabled && state.adaptiveCorrectStreak >= 2) {
+      if (state.adaptiveDifficulty === 'easy') {
+        state.adaptiveDifficulty = 'medium';
+        adaptiveNotice = 'Одлично! Адаптивното ниво се зголеми на „Средно“.';
+      } else if (state.adaptiveDifficulty === 'medium') {
+        state.adaptiveDifficulty = 'hard';
+        adaptiveNotice = 'Одлична серија! Адаптивното ниво се зголеми на „Напредно“.';
+      }
+      state.adaptiveCorrectStreak = 0;
+    }
+
+    const diffMeta = (CQ.DIFFICULTY_META && CQ.DIFFICULTY_META[q.difficulty]) || { xp: 40, firstTryBonus: 5, label: 'Средно' };
+    const firstTry = attemptRec.wrongCount === 0;
+    if (firstTry) {
+      state.comboStreak = (state.comboStreak || 0) + 1;
+    } else {
+      state.comboStreak = 0;
+    }
+
+    if (alreadySolved && !wasMistake) {
+      CQ.saveState(state);
+      return {
+        status: 'practice_correct',
+        explanation: q.explanation,
+        adaptiveNotice,
+        comboStreak: state.comboStreak,
+        message: 'Точно! (Режим за повторување: +0 XP бидејќи задачата е веќе совладана).'
+      };
+    }
+
+    let rawXp = wasMistake && alreadySolved ? 15 : diffMeta.xp;
+    if (!alreadySolved) {
+      if (firstTry) rawXp += diffMeta.firstTryBonus;
+      else if (attemptRec.wrongCount === 1) rawXp = Math.round(diffMeta.xp * 0.8);
+      else rawXp = Math.round(diffMeta.xp * 0.6);
+    }
+
+    state.solvedDrills = state.solvedDrills || {};
+    state.solvedDrills[questionId] = { firstTry, earnedXp: rawXp };
+
+    // Sync lessonsCompleted proportionally when completing new topics
+    const totalSolvedDrills = Object.keys(state.solvedDrills).length;
+    const mappedLessons = Math.min(24, Math.max(student.lessonsCompleted, Math.round((totalSolvedDrills / (CQ.DRILL_QUESTIONS.length || 36)) * 24)));
+    student.lessonsCompleted = mappedLessons;
+
+    // Daily quests progress
+    if (state.dailyTaskProgress['dt-drill']) {
+      state.dailyTaskProgress['dt-drill'].count += 1;
+    }
+    if (q.difficulty === 'hard' && state.dailyTaskProgress['dt-hard']) {
+      state.dailyTaskProgress['dt-hard'].count += 1;
+    }
+
+    const topicObj = (CQ.TOPICS || []).find((t) => t.id === q.topicId);
+    const topicLabel = topicObj ? topicObj.shortName : 'Информатика';
+    const result = CQ.awardXp(
+      state,
+      rawXp,
+      `${wasMistake ? 'Поправена грешка' : 'Решена задача'} (${topicLabel} · ${diffMeta.label})`,
+      'exercise'
+    );
+
+    return Object.assign({
+      status: 'correct',
+      firstTry,
+      fixedMistake: wasMistake,
+      adaptiveNotice,
+      comboStreak: state.comboStreak,
+      explanation: q.explanation,
+      accuracy: student.accuracy
+    }, result);
+  };
+
+  /**
+   * Lightweight, safe HTML + CSS + Java + SQL syntax highlighter.
    */
   CQ.highlightCode = function (code) {
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -744,15 +1050,22 @@
         return `<span class="tok-tag">${esc(rawLine)}</span>`;
       }
       if (!inStyle) {
-        if (trimmed.startsWith('<!--')) {
+        if (trimmed.startsWith('<!--') || trimmed.startsWith('//')) {
           return `<span class="tok-comment">${esc(rawLine)}</span>`;
         }
-        return esc(rawLine).replace(/(&lt;\/?[a-zA-Z0-9-]+)([\s\S]*?)(\/?&gt;)/g, (_, open, attrs, close) => {
-          const coloredAttrs = attrs.replace(/([a-zA-Z-]+)(=)(&quot;|")([^"&]*)(&quot;|")/g, '<span class="tok-attr">$1</span>$2<span class="tok-str">"$4"</span>');
-          return `<span class="tok-tag">${open}</span>${coloredAttrs}<span class="tok-tag">${close}</span>`;
-        });
+        // HTML tags
+        if (/&lt;\/?[a-zA-Z0-9-]+/.test(esc(rawLine))) {
+          return esc(rawLine).replace(/(&lt;\/?[a-zA-Z0-9-]+)([\s\S]*?)(\/?&gt;)/g, (_, open, attrs, close) => {
+            const coloredAttrs = attrs.replace(/([a-zA-Z-]+)(=)(&quot;|")([^"&]*)(&quot;|")/g, '<span class="tok-attr">$1</span>$2<span class="tok-str">"$4"</span>');
+            return `<span class="tok-tag">${open}</span>${coloredAttrs}<span class="tok-tag">${close}</span>`;
+          });
+        }
+        // Java / SQL highlighting
+        let line = esc(rawLine);
+        line = line.replace(/("[^"]*")/g, '<span class="tok-str">$1</span>');
+        line = line.replace(/\b(int|double|float|String|boolean|if|else|for|while|break|continue|return|true|false|System|out|println|SELECT|FROM|WHERE|ORDER|BY|DESC)\b/g, '<span class="tok-prop">$1</span>');
+        return line;
       }
-      // Inside CSS <style> block
       if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.endsWith('*/')) {
         return `<span class="tok-comment">${esc(rawLine)}</span>`;
       }

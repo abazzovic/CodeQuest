@@ -10,35 +10,35 @@
   const CQ = (global.CodeQuest = global.CodeQuest || {});
 
   CQ.CLASSES = [
-    { id: '10A', name: 'Class 10A', track: 'HTML5 & Semantic Foundations', teacher: 'Ms. Kovačević', color: '#7C5CFF' },
-    { id: '10B', name: 'Class 10B', track: 'CSS Styling & Box Model', teacher: 'Mr. Novak', color: '#22D3EE' },
-    { id: '11A', name: 'Class 11A', track: 'Flexbox & CSS Grid Lab', teacher: 'Ms. Kovačević', color: '#34D399' },
-    { id: '11B', name: 'Class 11B', track: 'Responsive UI & Motion', teacher: 'Mr. Petrović', color: '#F59E0B' }
+    { id: '10A', name: 'Клас I-A', track: 'Основи на програмирање и алгоритми', teacher: 'Проф. Ковачевска', color: '#6366F1' },
+    { id: '10B', name: 'Клас I-B', track: 'Условни структури, циклуси и низи', teacher: 'Проф. Новаков', color: '#06B6D4' },
+    { id: '11A', name: 'Клас II-A', track: 'Системи, бројни системи и мрежи', teacher: 'Проф. Ковачевска', color: '#10B981' },
+    { id: '11B', name: 'Клас II-B', track: 'Бази на податоци, SQL и веб-код', teacher: 'Проф. Петровски', color: '#F59E0B' }
   ];
 
   CQ.LEVEL_TITLES = [
-    { minXp: 0, level: 1, title: 'Tag Explorer' },
-    { minXp: 400, level: 2, title: 'Markup Apprentice' },
-    { minXp: 900, level: 3, title: 'DOM Navigator' },
-    { minXp: 1500, level: 4, title: 'Selector Scout' },
-    { minXp: 2200, level: 5, title: 'Box Model Builder' },
-    { minXp: 3000, level: 6, title: 'Style Craftsman' },
-    { minXp: 3900, level: 7, title: 'Flexbox Specialist' },
-    { minXp: 4900, level: 8, title: 'Grid Strategist' },
-    { minXp: 6000, level: 9, title: 'Responsive Architect' },
-    { minXp: 7200, level: 10, title: 'CSS Motion Smith' },
-    { minXp: 8500, level: 11, title: 'Frontend Tactician' },
-    { minXp: 10000, level: 12, title: 'Web Virtuoso' }
+    { minXp: 0, level: 1, title: 'Почетник во информатика' },
+    { minXp: 400, level: 2, title: 'Истражувач на код' },
+    { minXp: 900, level: 3, title: 'Логички почетник' },
+    { minXp: 1500, level: 4, title: 'Алгоритамски ученик' },
+    { minXp: 2200, level: 5, title: 'Програмски практичар' },
+    { minXp: 3000, level: 6, title: 'Мајстор за циклуси' },
+    { minXp: 3900, level: 7, title: 'Аналитичар на код' },
+    { minXp: 4900, level: 8, title: 'Архитект на алгоритми' },
+    { minXp: 6000, level: 9, title: 'Информатички специјалист' },
+    { minXp: 7200, level: 10, title: 'Мрежен и SQL стратег' },
+    { minXp: 8500, level: 11, title: 'Напреден програмер' },
+    { minXp: 10000, level: 12, title: 'CodeQuest Виртуоз' }
   ];
 
   CQ.XP_RULES = [
-    { id: 'lesson', label: 'Complete an HTML/CSS Lesson', xp: '+80 XP', detail: 'Read concepts & verify understanding', icon: 'book', color: '#7C5CFF' },
-    { id: 'easy', label: 'Easy Exercise (Correct)', xp: '+30 XP', detail: 'Core tags, attributes & basic selectors', icon: 'check', color: '#34D399' },
-    { id: 'medium', label: 'Medium Exercise (Correct)', xp: '+65 XP', detail: 'Box model, positioning & Flexbox', icon: 'code', color: '#22D3EE' },
-    { id: 'hard', label: 'Difficult Challenge (Correct)', xp: '+130 XP', detail: 'CSS Grid, media queries & clean debugging (+20 first-try bonus)', icon: 'flame', color: '#F59E0B' },
-    { id: 'daily', label: 'Daily Quest Completed', xp: '+60–100 XP', detail: 'Focused daily practice goals that reset every 24h', icon: 'calendar', color: '#EC4899' },
-    { id: 'project', label: 'Practical Coding Project', xp: '+220 XP', detail: 'Build & pass all automated HTML/CSS checks', icon: 'rocket', color: '#A855F7' },
-    { id: 'streak', label: 'Learning Streak Multiplier', xp: 'Up to +20%', detail: '3d: +5% • 7d: +10% • 14d+: +20% on earned XP', icon: 'bolt', color: '#F5C451' }
+    { id: 'easy', label: 'Лесна Drill & Practice задача', xp: '+30 XP', detail: 'Основни поими, точно/неточно и препознавање (+5 XP од прв обид)', icon: 'check', color: '#10B981' },
+    { id: 'medium', label: 'Средна задача (Примена / Код)', xp: '+60 XP', detail: 'Предвидување излез, пополнување код, SQL и бројни системи (+10 XP 1. обид)', icon: 'code', color: '#06B6D4' },
+    { id: 'hard', label: 'Напредна задача (Анализа / Debug)', xp: '+110 XP', detail: 'Пронаоѓање грешки во код, сложени алгоритми и логика (+20 XP 1. обид)', icon: 'flame', color: '#F59E0B' },
+    { id: 'mistakes', label: 'Поправена грешка (Practice Mistakes)', xp: '+15 XP', detail: 'Повторно точно решавање на претходно згрешена задача', icon: 'refresh', color: '#6366F1' },
+    { id: 'daily', label: 'Дневни мисии за вежбање', xp: '+60–100 XP', detail: 'Кратки дневни цели за континуирано повторување', icon: 'calendar', color: '#EC4899' },
+    { id: 'project', label: 'Практичен код-проект (Sandbox)', xp: '+220 XP', detail: 'Изработка и верификација на интерактивен HTML/CSS проект', icon: 'rocket', color: '#A855F7' },
+    { id: 'streak', label: 'Мултипликатор за серија (Streak)', xp: 'До +20%', detail: '3д: +5% · 7д: +10% · 14д+: +20% на сите освоени XP', icon: 'bolt', color: '#F59E0B' }
   ];
 
   CQ.LESSONS = [
@@ -333,57 +333,57 @@
   ];
 
   CQ.DAILY_TASKS = [
-    { id: 'dt-lesson', title: 'Complete 1 HTML/CSS Lesson', xp: 60, targetType: 'lesson', targetCount: 1, description: 'Master a concept module in Lessons.' },
-    { id: 'dt-exercise', title: 'Solve 2 Exercises with ≥80% Accuracy', xp: 80, targetType: 'exercise', targetCount: 2, description: 'Think carefully — no random guessing!' },
-    { id: 'dt-challenge', title: 'Conquer 1 Difficult Challenge', xp: 100, targetType: 'hard', targetCount: 1, description: 'Pass a Hard CSS Grid or Accessibility challenge.' }
+    { id: 'dt-drill', title: 'Реши 3 Drill & Practice задачи', xp: 60, targetType: 'drill', targetCount: 3, description: 'Вежбај било која од 9-те теми по Информатика.' },
+    { id: 'dt-mistakes', title: 'Поправи 1 претходна грешка', xp: 80, targetType: 'mistakes', targetCount: 1, description: 'Отвори „Повтори грешки“ и совладај задача.' },
+    { id: 'dt-hard', title: 'Совладај 1 Напредна задача', xp: 100, targetType: 'hard', targetCount: 1, description: 'Реши задача од ниво Напредно (Debug / Логика).' }
   ];
 
   CQ.ACHIEVEMENTS = [
     {
-      id: 'ach-first-blood', name: 'Semantic Starter', desc: 'Complete 15+ HTML & CSS lessons', icon: 'book', rarity: 'Common', xpReward: 50,
-      check: (s) => s.lessonsCompleted >= 15,
-      progress: (s) => ({ pct: Math.min(100, Math.round((s.lessonsCompleted / 15) * 100)), label: `${Math.min(s.lessonsCompleted, 15)} / 15 lessons`, req: 'Finish 15 lessons in Learn & Code' })
+      id: 'ach-first-blood', name: 'Информатички темел', desc: 'Совладај 15+ задачи по Информатика', icon: 'book', rarity: 'Основно', xpReward: 50,
+      check: (s, ctx) => ((ctx && ctx.solvedDrillsCount) || s.lessonsCompleted) >= 15,
+      progress: (s, ctx) => { const v = (ctx && ctx.solvedDrillsCount !== undefined) ? ctx.solvedDrillsCount : s.lessonsCompleted; return { pct: Math.min(100, Math.round((v / 15) * 100)), label: `${Math.min(v, 15)} / 15 задачи`, req: 'Реши 15 различни Drill & Practice задачи' }; }
     },
     {
-      id: 'ach-precision', name: 'Zero-Guess Precision', desc: 'Maintain 90%+ exercise accuracy', icon: 'target', rarity: 'Rare', xpReward: 100,
+      id: 'ach-precision', name: 'Прецизност без погодување', desc: 'Одржувај 90%+ точност на одговорите', icon: 'target', rarity: 'Ретко', xpReward: 100,
       check: (s) => s.accuracy >= 90,
-      progress: (s) => ({ pct: Math.min(100, Math.round((s.accuracy / 90) * 100)), label: `${s.accuracy}% / 90% accuracy`, req: 'Keep exercise accuracy at 90% or higher' })
+      progress: (s) => ({ pct: Math.min(100, Math.round((s.accuracy / 90) * 100)), label: `${s.accuracy}% / 90% точност`, req: 'Одржи точност од најмалку 90%' })
     },
     {
-      id: 'ach-streak7', name: '7-Day Flame', desc: 'Keep a 7-day active learning streak', icon: 'flame', rarity: 'Rare', xpReward: 90,
+      id: 'ach-streak7', name: '7-дневна серија', desc: 'Вежбај 7 дена по ред без прекин', icon: 'flame', rarity: 'Ретко', xpReward: 90,
       check: (s) => s.streak >= 7,
-      progress: (s) => ({ pct: Math.min(100, Math.round((s.streak / 7) * 100)), label: `${Math.min(s.streak, 7)} / 7 days`, req: 'Practice 7 consecutive days' })
+      progress: (s) => ({ pct: Math.min(100, Math.round((s.streak / 7) * 100)), label: `${Math.min(s.streak, 7)} / 7 дена`, req: 'Одржи серија од 7 активни дена' })
     },
     {
-      id: 'ach-climber', name: 'Weekly Climber', desc: 'Improve rank by 3+ spots compared to last week', icon: 'trending', rarity: 'Epic', xpReward: 120,
-      check: (s, ctx) => (ctx && ctx.rankDelta >= 3),
-      progress: (s, ctx) => { const d = Math.max(0, (ctx && ctx.rankDelta) || 0); return { pct: Math.min(100, Math.round((d / 3) * 100)), label: `+${Math.min(d, 3)} / +3 spots`, req: 'Climb at least 3 positions in a week' }; }
+      id: 'ach-topic-master', name: 'Мајстор на тема', desc: 'Достигни 100% напредок на барем 1 тема', icon: 'layers', rarity: 'Епско', xpReward: 120,
+      check: (s, ctx) => (ctx && ctx.masteredTopicsCount >= 1),
+      progress: (s, ctx) => { const m = (ctx && ctx.masteredTopicsCount) || 0; return { pct: m >= 1 ? 100 : 50, label: `${m} / 1 тема 100%`, req: 'Реши ги сите задачи во една од 9-те теми' }; }
     },
     {
-      id: 'ach-top5', name: 'Honor Roll Top 5', desc: 'Break into the Top 5 (Grade 9+ tier)', icon: 'shield', rarity: 'Epic', xpReward: 150,
+      id: 'ach-top5', name: 'Топ 5 · Оценка 9', desc: 'Влези во Топ 5 во вкупниот пласман', icon: 'shield', rarity: 'Епско', xpReward: 150,
       check: (s, ctx) => (ctx && ctx.overallRank <= 5),
-      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = r <= 5 ? 100 : Math.max(10, Math.round(((20 - Math.min(r, 19)) / 15) * 100)); return { pct, label: `Current: #${r} (Target: #5)`, req: 'Reach Rank #5 or higher overall' }; }
+      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = r <= 5 ? 100 : Math.max(10, Math.round(((20 - Math.min(r, 19)) / 15) * 100)); return { pct, label: `Моментално: #${r} (Цел: #5)`, req: 'Достигни 5. место или повисоко' }; }
     },
     {
-      id: 'ach-top3pct', name: 'Top 3% Vanguard', desc: 'Rank inside the Top 3% of all CodeQuest students', icon: 'diamond', rarity: 'Legendary', xpReward: 250,
+      id: 'ach-top3pct', name: 'Топ 3% Признание', desc: 'Пласирај се во Топ 3% од сите ученици', icon: 'diamond', rarity: 'Легендарно', xpReward: 250,
       check: (s, ctx) => (ctx && ctx.isTop3Percent),
-      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = (ctx && ctx.isTop3Percent) ? 100 : Math.max(8, Math.round(((18 - Math.min(r, 17)) / 15) * 100)); return { pct, label: `Current: #${r} (Target: Top 3%)`, req: 'Cross the Top 3% Vanguard cutoff line' }; }
+      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = (ctx && ctx.isTop3Percent) ? 100 : Math.max(8, Math.round(((18 - Math.min(r, 17)) / 15) * 100)); return { pct, label: `Моментално: #${r} (Цел: Топ 3%)`, req: 'Премини ја Топ 3% линијата на ранг-листата' }; }
     },
     {
-      id: 'ach-champion', name: 'Grade 10 Champion', desc: 'Claim the #1 Overall spot with Gold Trophy', icon: 'trophy', rarity: 'Legendary', xpReward: 300,
+      id: 'ach-champion', name: 'Шампион · Оценка 10', desc: 'Освој го 1. место со Златен трофеј', icon: 'trophy', rarity: 'Легендарно', xpReward: 300,
       check: (s, ctx) => (ctx && ctx.overallRank === 1),
-      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = r === 1 ? 100 : Math.max(8, Math.round(((15 - Math.min(r, 14)) / 14) * 100)); return { pct, label: `Current: #${r} (Target: #1)`, req: 'Hold Rank #1 Overall for Grade 10' }; }
+      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = r === 1 ? 100 : Math.max(8, Math.round(((15 - Math.min(r, 14)) / 14) * 100)); return { pct, label: `Моментално: #${r} (Цел: #1)`, req: 'Освој го 1. место во вкупниот пласман' }; }
     },
     {
-      id: 'ach-builder', name: 'Project Architect', desc: 'Complete at least 1 practical coding project', icon: 'rocket', rarity: 'Rare', xpReward: 100,
+      id: 'ach-builder', name: 'Практичен програмер', desc: 'Успешно заврши 1 практичен код-проект', icon: 'rocket', rarity: 'Ретко', xpReward: 100,
       check: (s) => (s.projectsCompleted || 0) >= 1,
-      progress: (s) => { const p = s.projectsCompleted || 0; return { pct: Math.min(100, Math.round((p / 1) * 100)), label: `${Math.min(p, 1)} / 1 project`, req: 'Pass all checks in a Mini-Project' }; }
+      progress: (s) => { const p = s.projectsCompleted || 0; return { pct: Math.min(100, Math.round((p / 1) * 100)), label: `${Math.min(p, 1)} / 1 проект`, req: 'Помини ги сите проверки во Практичен проект' }; }
     }
   ];
 
   CQ.LAST_WEEK_WINNERS = [
-    { week: 'Week 49', first: { username: 'Aria_GridMaster', classId: '11B', weeklyXp: 1490 }, second: { username: 'Luka_Dev17', classId: '11A', weeklyXp: 1410 }, third: { username: 'Zara_Flex', classId: '10A', weeklyXp: 1345 } },
-    { week: 'Week 48', first: { username: 'Luka_Dev17', classId: '11A', weeklyXp: 1560 }, second: { username: 'Aria_GridMaster', classId: '11B', weeklyXp: 1480 }, third: { username: 'Mateo_CSS', classId: '11B', weeklyXp: 1310 } }
+    { week: 'Недела 49', first: { username: 'Aria_GridMaster', classId: '11B', weeklyXp: 1490 }, second: { username: 'Luka_Dev17', classId: '11A', weeklyXp: 1410 }, third: { username: 'Zara_Flex', classId: '10A', weeklyXp: 1345 } },
+    { week: 'Недела 48', first: { username: 'Luka_Dev17', classId: '11A', weeklyXp: 1560 }, second: { username: 'Aria_GridMaster', classId: '11B', weeklyXp: 1480 }, third: { username: 'Mateo_CSS', classId: '11B', weeklyXp: 1310 } }
   ];
 
   /**

@@ -1,7 +1,5 @@
 /**
- * CodeQuest — Interactive Controller
- * Live Split-Screen Editor · Keyboard Shortcuts · Floating XP Popups ·
- * Animated Counters · Rank-Up Overtake Banners · Student Quick-Inspect Drawer
+ * CodeQuest — Главен контролер за Drill & Practice, Адаптивно учење, Live Sandbox и Ранг-листа (МК)
  */
 (function (global) {
   'use strict';
@@ -20,32 +18,147 @@
     state: null,
     ui: {
       view: 'dashboard',        // 'dashboard' | 'learn' | 'leaderboard' | 'profile'
-      learnTab: 'path',         // 'path' | 'challenges' | 'projects'
-      exerciseDiff: 'ALL',      // 'ALL' | 'Easy' | 'Medium' | 'Hard'
+      learnTab: 'drill',        // 'drill' | 'projects'
       lbTab: 'overall',         // 'overall' | 'weekly' | 'class' | 'rules'
-      lbSort: 'xp',             // 'xp' | 'weekly' | 'accuracy' | 'lessons'
+      lbSort: 'xp',
       classFilter: 'ALL',
       search: '',
       showAll: false,
       demoOpen: false,
       inspectStudentId: null,
       expandedBadgeId: null,
-      focusedExerciseId: null,
-      stagedOptions: {},
-      activeLessonId: 'css-flexbox',
       activeProjectId: 'proj-profile-card',
       sandboxDrafts: {},
       sandboxPreviewMode: {},
       sandboxPrevPassed: {},
-      exerciseFeedback: {}
+      drillSession: null,
+      drillAnswerDraft: null,
+      drillFeedback: null,
+      drillHintOpen: false
     },
 
     init() {
       this.state = CQ.loadState();
       document.documentElement.setAttribute('data-theme', this.state.theme || 'dark');
+      this.startDrillSession({ mode: 'topic', topicId: 'programming', difficulty: 'adaptive', stayOnCurrentView: true });
       this.bindGlobalEvents();
       this.render();
       this.startTimers();
+    },
+
+    /* ---------------- Drill & Practice Session Management ---------------- */
+    startDrillSession(opts) {
+      const mode = (opts && opts.mode) || 'topic';
+      const topicId = (opts && opts.topicId) || 'programming';
+      const difficulty = (opts && opts.difficulty) || (this.state.adaptiveEnabled ? 'adaptive' : 'all');
+
+      if (difficulty === 'adaptive') {
+        this.state.adaptiveEnabled = true;
+      } else if (difficulty === 'easy' || difficulty === 'medium' || difficulty === 'hard') {
+        this.state.adaptiveEnabled = false;
+      }
+
+      const queue = CQ.buildDrillSession(this.state, { mode, topicId, difficulty });
+      this.ui.drillSession = {
+        mode,
+        topicId,
+        difficulty,
+        queue,
+        index: 0,
+        finished: queue.length === 0,
+        correctCount: 0,
+        earnedXp: 0,
+        insertedSimilarIds: {}
+      };
+      this.ui.drillAnswerDraft = null;
+      this.ui.drillFeedback = null;
+      this.ui.drillHintOpen = false;
+
+      if (!(opts && opts.stayOnCurrentView)) {
+        this.ui.view = 'learn';
+        this.ui.learnTab = 'drill';
+        this.render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    },
+
+    checkCurrentDrillAnswer(sourceEl) {
+      const session = this.ui.drillSession;
+      if (!session || session.finished) return;
+      const qId = session.queue[session.index];
+      if (!qId) return;
+
+      const draft = this.ui.drillAnswerDraft;
+      if (draft === null || draft === undefined || String(draft).trim() === '') return;
+
+      const res = CQ.submitDrillAnswer(this.state, qId, draft);
+
+      if (res.status === 'correct') {
+        session.correctCount += 1;
+        session.earnedXp += (res.awarded || 0);
+        this.ui.drillFeedback = {
+          kind: 'success',
+          title: `Точен одговор! +${res.awarded} XP${res.firstTry ? ' (бонус за 1. обид)' : ''}${res.fixedMistake ? ' · Грешката е поправена!' : ''}`,
+          detail: res.explanation,
+          adaptiveNotice: res.adaptiveNotice
+        };
+        this.render();
+        this.notifyRankOutcome(res, 'Успешно решена задача', sourceEl);
+        if (res.comboStreak >= 2) {
+          const comboEl = document.getElementById('combo-streak-pill');
+          if (comboEl) {
+            comboEl.classList.remove('combo-pop');
+            void comboEl.offsetWidth;
+            comboEl.classList.add('combo-pop');
+          }
+        }
+      } else if (res.status === 'practice_correct') {
+        session.correctCount += 1;
+        this.ui.drillFeedback = {
+          kind: 'info',
+          title: 'Точен одговор — Режим за повторување (+0 XP)',
+          detail: `${res.explanation} ${res.message}`,
+          adaptiveNotice: res.adaptiveNotice
+        };
+        this.render();
+      } else if (res.status === 'wrong') {
+        // Автоматски додади слична задача веднаш потоа во редот за утврдување!
+        let similarQueued = false;
+        const similarQ = CQ.findSimilarDrillQuestion(qId, session.queue);
+        if (similarQ && !session.insertedSimilarIds[similarQ.id]) {
+          session.queue.splice(session.index + 1, 0, similarQ.id);
+          session.insertedSimilarIds[similarQ.id] = true;
+          similarQueued = true;
+        }
+
+        this.ui.drillFeedback = {
+          kind: 'error',
+          title: `Неточен одговор (+0 XP · Точност ${res.accuracy}%)`,
+          detail: `${res.explanation}`,
+          adaptiveNotice: res.adaptiveNotice,
+          similarQueued
+        };
+        this.render();
+        if (res.cooldownActivated) {
+          this.toast('Кратка пауза за размислување', 'Прочитај го објаснувањето и помошта пред следниот обид (8с).', 'warn');
+        }
+      } else if (res.status === 'cooldown') {
+        this.toast('Почекај малку', res.message, 'warn');
+      }
+    },
+
+    advanceDrillQuestion() {
+      const session = this.ui.drillSession;
+      if (!session) return;
+      if (session.index + 1 < session.queue.length) {
+        session.index += 1;
+      } else {
+        session.finished = true;
+      }
+      this.ui.drillAnswerDraft = null;
+      this.ui.drillFeedback = null;
+      this.ui.drillHintOpen = false;
+      this.render();
     },
 
     /* ---------------- Visual Feedback: Toasts, Rank-Up Banner, Floating XP & Counter ---------------- */
@@ -84,7 +197,7 @@
             <strong>${escapeHtml(headline)}</strong>
             <span>${escapeHtml(subline)}</span>
           </div>
-          <button class="icon-btn" id="btn-close-rankup" aria-label="Dismiss">${CQ.Icons.ui('x', 14)}</button>
+          <button class="icon-btn" id="btn-close-rankup" aria-label="Затвори">${CQ.Icons.ui('x', 14)}</button>
         </div>
       `;
       clearTimeout(this._rankupTimer);
@@ -150,7 +263,6 @@
         if (freshVal && typeof oldXp === 'number' && typeof newXp === 'number') {
           this.animateNumber(freshVal, oldXp, newXp, ' XP');
         }
-        // Trigger subtle progress bar shimmer across visible progress fills
         document.querySelectorAll('.progress-fill, .mini-fill').forEach((bar) => {
           bar.classList.remove('is-shimmering');
           void bar.offsetWidth;
@@ -169,52 +281,42 @@
 
       if (result.reachedFirst) {
         this.showRankUpBanner(
-          `Rank #1 Achieved — Grade 10 Unlocked!`,
-          passedNames ? `You passed ${passedNames} for the #1 Gold Trophy spot (+${result.awarded} XP).` : `You claimed Rank #1 Overall (+${result.awarded} XP).`,
+          'Освоено 1. место — Оценка 10!',
+          passedNames ? `Го престигна ${passedNames} за Златниот трофеј (+${result.awarded} XP).` : `Го освои 1. место вкупно (+${result.awarded} XP).`,
           'gold'
         );
       } else if (result.enteredTop3Pct) {
         this.showRankUpBanner(
-          `Top 3% Vanguard Unlocked — Rank #${result.newRank}!`,
-          passedNames ? `You passed ${passedNames} and crossed the Top 3% Bonus line (+${result.awarded} XP).` : `You crossed into the Top 3% Vanguard tier (+${result.awarded} XP).`,
+          `Топ 3% Признание — Ранг #${result.newRank}!`,
+          passedNames ? `Го престигна ${passedNames} и ја премина Топ 3% границата (+${result.awarded} XP).` : `Влезе во Топ 3% (+${result.awarded} XP).`,
           'gold'
         );
       } else if (result.enteredTop5) {
         this.showRankUpBanner(
-          `Rank Up! Entered Top 5 — Grade 9 Unlocked!`,
-          passedNames ? `You passed ${passedNames} for Rank #${result.newRank} (+${result.awarded} XP).` : `You climbed to Rank #${result.newRank} (Grade 9).`,
+          'Нов ранг! Влезе во Топ 5 — Оценка 9!',
+          passedNames ? `Го престигна ${passedNames} за Ранг #${result.newRank} (+${result.awarded} XP).` : `Се искачи на Ранг #${result.newRank} (Оценка 9).`,
           'gold'
         );
       } else if (result.beatRivalName) {
         this.showRankUpBanner(
-          `Rival Defeated — You Passed ${result.beatRivalName}!`,
-          `You climbed to Rank #${result.newRank} with +${result.awarded} XP.`,
+          `Ривалот е престигнат — ${result.beatRivalName}!`,
+          `Се искачи на Ранг #${result.newRank} со +${result.awarded} XP.`,
           'accent'
         );
       } else if (result.rankedUp) {
         this.showRankUpBanner(
-          `Rank Up! #${result.oldRank} → #${result.newRank}`,
-          passedNames ? `You passed ${passedNames} for Rank #${result.newRank} (+${result.awarded} XP).` : `${baseTitle} (+${result.awarded} XP)`,
+          `Напредок во пласман! #${result.oldRank} → #${result.newRank}`,
+          passedNames ? `Го престигна ${passedNames} за Ранг #${result.newRank} (+${result.awarded} XP).` : `${baseTitle} (+${result.awarded} XP)`,
           'accent'
         );
       } else {
-        this.toast(baseTitle, `+${result.awarded} XP added to your standings.`, 'success', 'checkCircle');
+        this.toast(baseTitle, `+${result.awarded} XP додадени на твојот резултат.`, 'success', 'checkCircle');
       }
     },
 
     /* ---------------- Live Split-Screen Sandbox Engine ---------------- */
     getSandboxSpec(sandboxKey) {
       if (!sandboxKey) return null;
-      if (sandboxKey.startsWith('lesson:')) {
-        const id = sandboxKey.slice(7);
-        const lesson = CQ.LESSONS.find((l) => l.id === id);
-        if (!lesson || !lesson.sandbox) return null;
-        return {
-          starterCode: lesson.sandbox.starterCode,
-          targetCode: lesson.sandbox.targetCode,
-          checks: lesson.sandbox.checks
-        };
-      }
       if (sandboxKey.startsWith('project:')) {
         const id = sandboxKey.slice(8);
         const proj = CQ.PROJECTS.find((p) => p.id === id);
@@ -255,7 +357,7 @@
         iframe.srcdoc = `<!DOCTYPE html><html><body style="margin:14px;background:#0b0e14;">${renderSrc}</body></html>`;
       }
       if (modeTag) {
-        modeTag.textContent = mode === 'target' ? 'Target Design Reference' : 'Live Browser Preview';
+        modeTag.textContent = mode === 'target' ? 'Референтен целен изглед' : 'Преглед во прелистувач';
       }
 
       if (checksBox) {
@@ -286,7 +388,7 @@
 
         this.ui.sandboxPrevPassed[sandboxKey] = nextMap;
         if (countEl) {
-          countEl.textContent = `${passedCount}/${spec.checks.length} passed`;
+          countEl.textContent = `${passedCount}/${spec.checks.length} поминати`;
           countEl.classList.toggle('is-all-done', passedCount === spec.checks.length);
         }
       }
@@ -308,6 +410,13 @@
       const rankPill = document.getElementById('nav-rank-pill');
       if (rankPill && me) rankPill.textContent = '#' + me.rank;
 
+      const mistakesPill = document.getElementById('nav-mistakes-pill');
+      const mCount = (this.state.drillMistakes || []).length;
+      if (mistakesPill) {
+        mistakesPill.hidden = mCount === 0;
+        mistakesPill.textContent = String(mCount);
+      }
+
       document.querySelectorAll('.topnav-tab[data-nav]').forEach((btn) => {
         btn.classList.toggle('is-active', btn.getAttribute('data-nav') === this.ui.view);
       });
@@ -315,18 +424,18 @@
       const right = document.getElementById('topbar-right');
       if (right && me) {
         right.innerHTML = `
-          <span class="topbar-metric topbar-metric--streak tabular" title="Active Learning Streak">
-            ${CQ.Icons.ui('flame', 14)} ${me.streak}d
+          <span class="topbar-metric topbar-metric--streak tabular" title="Активна серија">
+            ${CQ.Icons.ui('flame', 14)} ${me.streak}д
           </span>
-          <span class="topbar-metric topbar-metric--xp tabular" id="topbar-xp-pill" title="Total XP">
+          <span class="topbar-metric topbar-metric--xp tabular" id="topbar-xp-pill" title="Вкупно XP">
             ${CQ.Icons.ui('bolt', 13)} <span id="topbar-xp-value">${me.totalXp.toLocaleString()} XP</span>
           </span>
-          <button class="icon-btn" id="btn-toggle-theme" title="Toggle Dark / Light theme" aria-label="Toggle theme">
+          <button class="icon-btn" id="btn-toggle-theme" title="Темна / Светла тема" aria-label="Промени тема">
             ${CQ.Icons.ui(this.state.theme === 'dark' ? 'sun' : 'moon', 15)}
           </button>
-          <button class="icon-btn ${this.ui.demoOpen ? 'is-open' : ''}" id="btn-toggle-demo" aria-expanded="${this.ui.demoOpen ? 'true' : 'false'}" title="Demo &amp; Teacher Controls">
+          <button class="icon-btn ${this.ui.demoOpen ? 'is-open' : ''}" id="btn-toggle-demo" aria-expanded="${this.ui.demoOpen ? 'true' : 'false'}" title="Демо и наставнички контроли">
             ${CQ.Icons.ui('sliders', 14)}
-            <span>Demo</span>
+            <span>Демо</span>
           </button>
         `;
       }
@@ -353,22 +462,22 @@
 
           drawerInner.innerHTML = `
             <span class="demo-drawer__label">
-              ${CQ.Icons.ui('sliders', 14)} Demo / Teacher Controls
+              ${CQ.Icons.ui('sliders', 14)} Демо / Наставнички контроли
             </span>
             <div class="demo-drawer__controls">
-              <label for="perspective-select" class="muted-xs">View as:</label>
+              <label for="perspective-select" class="muted-xs">Гледај како:</label>
               <select id="perspective-select" class="tabular">
                 ${demoStudents.map((s) => `
                   <option value="${s.id}" ${s.id === this.state.activeStudentId ? 'selected' : ''}>
-                    #${s.rank} ${escapeHtml(s.username)} (${s.id === 'stu-me' ? 'You' : s.rank === 1 ? 'Grade 10' : 'Climbing'})
+                    #${s.rank} ${escapeHtml(s.username)} (${s.id === 'stu-me' ? 'Ти' : s.rank === 1 ? 'Оценка 10' : 'Во подем'})
                   </option>
                 `).join('')}
               </select>
               <button class="btn btn--sm btn--subtle" id="btn-simulate-reset">
-                ${CQ.Icons.ui('refresh', 13)} Simulate Weekly Reset
+                ${CQ.Icons.ui('refresh', 13)} Симулирај неделен ресет
               </button>
               <button class="btn btn--sm btn--subtle" id="btn-reset-demo">
-                Reset Demo Data
+                Ресетирај демо
               </button>
             </div>
           `;
@@ -401,67 +510,19 @@
       this.renderInspectDrawer();
     },
 
-    /* ---------------- Challenge Submission Helper ---------------- */
-    handleChallengeSubmit(exId, optId, sourceEl) {
-      const res = CQ.submitExerciseAnswer(this.state, exId, optId);
-      delete this.ui.stagedOptions[exId];
-      this.ui.focusedExerciseId = exId;
-
-      if (res.status === 'correct') {
-        this.ui.exerciseFeedback[exId] = {
-          kind: 'success',
-          title: `Correct! +${res.awarded} XP${res.firstTry ? ' (includes 1st-try bonus)' : ''}`,
-          detail: res.explanation
-        };
-        this.render();
-        this.notifyRankOutcome(res, 'Challenge solved', sourceEl);
-        if (res.comboStreak >= 2) {
-          const comboEl = document.getElementById('combo-streak-pill');
-          if (comboEl) {
-            comboEl.classList.remove('combo-pop');
-            void comboEl.offsetWidth;
-            comboEl.classList.add('combo-pop');
-          }
-        }
-      } else if (res.status === 'practice_correct') {
-        this.ui.exerciseFeedback[exId] = {
-          kind: 'info',
-          title: 'Correct — Practice Mode (+0 XP)',
-          detail: `${res.explanation} Mastered challenges do not award repeat XP.`
-        };
-        this.render();
-      } else if (res.status === 'wrong') {
-        this.ui.exerciseFeedback[exId] = {
-          kind: 'error',
-          title: `Incorrect (+0 XP · Accuracy ${res.accuracy}%)`,
-          detail: `${res.explanation} ${res.message}`,
-          hint: res.hint
-        };
-        this.render();
-        if (res.cooldownActivated) {
-          this.toast('Reflection Cooldown Active', 'Repeated wrong guesses pause submissions for 8s so you can review the hint.', 'warn');
-        }
-      } else if (res.status === 'cooldown') {
-        this.toast('Slow Down & Review', res.message, 'warn');
-      }
-    },
-
     /* ---------------- Global Events & Keyboard Shortcuts ---------------- */
     bindGlobalEvents() {
       document.addEventListener('click', (e) => {
-        // Close Rank-Up banner
         if (e.target.closest('#btn-close-rankup')) {
           const root = document.getElementById('rankup-banner-root');
           if (root) root.innerHTML = '';
           return;
         }
 
-        // Close Quick-Inspect Drawer (backdrop click or close button)
         const closeInsp = e.target.closest('[data-close-inspect]');
         if (closeInsp) {
-          // Only close on backdrop click if clicked directly on backdrop (not inside aside)
           if (closeInsp.id === 'inspect-backdrop' && e.target !== closeInsp) {
-            // Let inner clicks proceed
+            // allow inner clicks
           } else {
             this.ui.inspectStudentId = null;
             this.renderInspectDrawer();
@@ -469,7 +530,6 @@
           }
         }
 
-        // Challenge Rival button inside Quick-Inspect Drawer
         const rivalBtn = e.target.closest('[data-challenge-rival]');
         if (rivalBtn) {
           const targetId = rivalBtn.getAttribute('data-challenge-rival');
@@ -478,10 +538,81 @@
           const newRivalId = CQ.setRival(this.state, targetId);
           this.render();
           if (newRivalId && targetStu) {
-            this.toast('Rival Target Set', `Now tracking ${targetStu.username} (#${targetStu.officialRank}) on your Dashboard and Leaderboard.`, 'accent', 'swords');
+            this.toast('Активен ривал поставен', `Го следиш ${targetStu.username} (#${targetStu.officialRank}) на Почетна и Ранг-листа.`, 'accent', 'swords');
           } else {
-            this.toast('Rival Cleared', 'Defaulting to the student directly above you.', 'info');
+            this.toast('Ривалот е отстранет', 'Автоматски се следи ученикот веднаш над тебе.', 'info');
           }
+          return;
+        }
+
+        // Start specific Informatics topic Drill & Practice
+        const startTopic = e.target.closest('[data-start-topic]');
+        if (startTopic) {
+          this.startDrillSession({ mode: 'topic', topicId: startTopic.getAttribute('data-start-topic'), difficulty: 'adaptive' });
+          return;
+        }
+
+        // Start Random or Mistakes Drill & Practice
+        const startDrill = e.target.closest('[data-start-drill]');
+        if (startDrill) {
+          this.startDrillSession({ mode: startDrill.getAttribute('data-start-drill'), difficulty: 'adaptive' });
+          return;
+        }
+
+        // Start Drill at specific difficulty (e.g. from Hard daily quest)
+        const startDrillDiff = e.target.closest('[data-start-drill-diff]');
+        if (startDrillDiff) {
+          this.startDrillSession({ mode: 'random', difficulty: startDrillDiff.getAttribute('data-start-drill-diff') });
+          return;
+        }
+
+        // Switch difficulty pill inside Drill trainer
+        const drillDiff = e.target.closest('[data-drill-diff]');
+        if (drillDiff) {
+          const cur = this.ui.drillSession || { mode: 'topic', topicId: 'programming' };
+          this.startDrillSession({ mode: cur.mode, topicId: cur.topicId, difficulty: drillDiff.getAttribute('data-drill-diff') });
+          return;
+        }
+
+        // Restart finished session
+        if (e.target.closest('[data-restart-drill]')) {
+          const cur = this.ui.drillSession || { mode: 'topic', topicId: 'programming', difficulty: 'adaptive' };
+          this.startDrillSession({ mode: cur.mode, topicId: cur.topicId, difficulty: cur.difficulty });
+          return;
+        }
+
+        // Select answer inside Drill card (mcq / output / tf / debug)
+        const pickAns = e.target.closest('[data-select-drill-answer]');
+        if (pickAns) {
+          const raw = pickAns.getAttribute('data-select-drill-answer');
+          if (raw === 'true') this.ui.drillAnswerDraft = true;
+          else if (raw === 'false') this.ui.drillAnswerDraft = false;
+          else this.ui.drillAnswerDraft = Number(raw);
+          this.render();
+          return;
+        }
+
+        // Toggle Hint
+        if (e.target.closest('#btn-toggle-hint')) {
+          this.ui.drillHintOpen = !this.ui.drillHintOpen;
+          if (this.ui.drillHintOpen) {
+            this.state.hintsUsedCount = (this.state.hintsUsedCount || 0) + 1;
+            CQ.saveState(this.state);
+          }
+          this.render();
+          return;
+        }
+
+        // Check Drill answer ("Провери одговор")
+        const checkBtn = e.target.closest('#btn-check-drill');
+        if (checkBtn) {
+          this.checkCurrentDrillAnswer(checkBtn);
+          return;
+        }
+
+        // Next Drill question
+        if (e.target.closest('#btn-next-drill')) {
+          this.advanceDrillQuestion();
           return;
         }
 
@@ -501,7 +632,7 @@
           return;
         }
 
-        // Reset sandbox starter code
+        // Reset sandbox code
         const resetSb = e.target.closest('[data-reset-sandbox]');
         if (resetSb) {
           const key = resetSb.getAttribute('data-reset-sandbox');
@@ -511,12 +642,12 @@
             const ed = document.getElementById('editor-' + key);
             if (ed) ed.value = spec.starterCode;
             this.syncSandbox(key, false);
-            this.toast('Code Reset', 'Starter HTML & CSS restored.', 'info');
+            this.toast('Кодот е ресетиран', 'Вратен е почетниот HTML и CSS код.', 'info');
           }
           return;
         }
 
-        // Interactive Badge expand/flip
+        // Interactive Badge expand
         const badgeCard = e.target.closest('[data-toggle-badge]');
         if (badgeCard) {
           const bid = badgeCard.getAttribute('data-toggle-badge');
@@ -525,44 +656,22 @@
           return;
         }
 
-        // Interactive Daily Quest claim or jump
+        // Claim Daily Quest
         const claimTaskEl = e.target.closest('[data-claim-task]');
         if (claimTaskEl) {
           const claimTaskId = claimTaskEl.getAttribute('data-claim-task');
           const res = CQ.claimDailyTask(this.state, claimTaskId);
           this.render();
           if (res.status === 'claimed') {
-            this.notifyRankOutcome(res, `Quest claimed: ${res.task.title}`, claimTaskEl);
+            this.notifyRankOutcome(res, `Завршена дневна мисија: ${res.task.title}`, claimTaskEl);
           }
           return;
         }
 
-        // Direct jump to specific challenge difficulty from Dashboard quest
-        const openDiffEl = e.target.closest('[data-open-challenge-diff]');
-        if (openDiffEl) {
-          this.ui.view = 'learn';
-          this.ui.learnTab = 'challenges';
-          this.ui.exerciseDiff = openDiffEl.getAttribute('data-open-challenge-diff');
-          this.render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          return;
-        }
-
-        // Focus a challenge card on click
-        const focusExCard = e.target.closest('[data-focus-ex]');
-        if (focusExCard && !e.target.closest('[data-submit-ex]')) {
-          const fid = focusExCard.getAttribute('data-focus-ex');
-          if (this.ui.focusedExerciseId !== fid) {
-            this.ui.focusedExerciseId = fid;
-            this.render();
-          }
-          return;
-        }
-
-        const target = e.target.closest('button, [data-class-pill], [data-inspect-student], [data-open-learn-tab], [data-open-lesson]');
+        const target = e.target.closest('button, [data-class-pill], [data-inspect-student]');
         if (!target) return;
 
-        // Open Student Quick-Inspect Slide-Over Drawer
+        // Open Student Quick-Inspect Drawer
         const inspectId = target.getAttribute('data-inspect-student');
         if (inspectId) {
           this.ui.inspectStudentId = inspectId;
@@ -579,39 +688,10 @@
           return;
         }
 
-        // Open specific lesson from Dashboard Hero Card
-        const openLesson = target.getAttribute('data-open-lesson');
-        if (openLesson) {
-          this.ui.view = 'learn';
-          this.ui.learnTab = 'path';
-          this.ui.activeLessonId = openLesson;
-          this.render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          return;
-        }
-
-        // Jump straight to Learn & Code sub-tab
-        const openLearnTab = target.getAttribute('data-open-learn-tab');
-        if (openLearnTab) {
-          this.ui.view = 'learn';
-          this.ui.learnTab = openLearnTab;
-          this.render();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          return;
-        }
-
-        // Switch Learn & Code sub-tab
+        // Learn & Code sub-tab (Drill vs Projects)
         const learnTab = target.getAttribute('data-learn-tab');
         if (learnTab) {
           this.ui.learnTab = learnTab;
-          this.render();
-          return;
-        }
-
-        // Filter challenges by difficulty
-        const exDiff = target.getAttribute('data-ex-diff');
-        if (exDiff) {
-          this.ui.exerciseDiff = exDiff;
           this.render();
           return;
         }
@@ -621,16 +701,13 @@
         if (lbTab) {
           this.ui.view = 'leaderboard';
           this.ui.lbTab = lbTab;
-          if (lbTab === 'weekly') {
-            this.ui.lbSort = 'weekly';
-          } else if (lbTab === 'overall') {
-            this.ui.lbSort = 'xp';
-          }
+          if (lbTab === 'weekly') this.ui.lbSort = 'weekly';
+          else if (lbTab === 'overall') this.ui.lbSort = 'xp';
           this.render();
           return;
         }
 
-        // Sort by column header button
+        // Sort column header
         const sortBy = target.getAttribute('data-sort-by');
         if (sortBy) {
           this.ui.lbSort = sortBy;
@@ -638,7 +715,7 @@
           return;
         }
 
-        // Class filter pill click (works across Overall, Weekly, and Class League!)
+        // Class filter pill
         const clsPill = target.getAttribute('data-class-pill');
         if (clsPill) {
           this.ui.classFilter = clsPill;
@@ -646,7 +723,7 @@
           return;
         }
 
-        // Toggle Demo / Teacher Controls drawer
+        // Toggle Demo Controls drawer
         if (target.id === 'btn-toggle-demo') {
           this.ui.demoOpen = !this.ui.demoOpen;
           this.renderTopbar();
@@ -681,8 +758,8 @@
           this.ui.lbSort = 'weekly';
           this.render();
           this.toast(
-            `Week ${res.weekNumber} Started`,
-            `Previous Top 3 (${res.winners.map((w) => w.username).join(', ')}) archived to Hall of Fame.`,
+            `Започна Недела ${res.weekNumber}`,
+            `Минатонеделниот Топ 3 (${res.winners.map((w) => w.username).join(', ')}) е зачуван во Hall of Fame.`,
             'gold',
             'trophy'
           );
@@ -701,44 +778,12 @@
         // Reset demo state
         if (target.id === 'btn-reset-demo') {
           this.state = CQ.resetState();
-          this.ui.exerciseFeedback = {};
           this.ui.sandboxDrafts = {};
           this.ui.sandboxPrevPassed = {};
           this.ui.inspectStudentId = null;
+          this.startDrillSession({ mode: 'topic', topicId: 'programming', difficulty: 'adaptive', stayOnCurrentView: true });
           this.render();
-          this.toast('Demo Data Reset', 'All rankings, lessons, and exercises restored.', 'info');
-          return;
-        }
-
-        // Select lesson in skill path
-        const lessonSelect = target.getAttribute('data-select-lesson');
-        if (lessonSelect) {
-          this.ui.activeLessonId = lessonSelect;
-          this.render();
-          return;
-        }
-
-        // Complete lesson
-        const completeLessonId = target.getAttribute('data-complete-lesson');
-        if (completeLessonId) {
-          if (this.state.completedLessons.includes(completeLessonId)) {
-            this.ui.learnTab = 'challenges';
-            this.render();
-            return;
-          }
-          const res = CQ.completeLesson(this.state, completeLessonId);
-          this.render();
-          if (res.status === 'completed') {
-            this.notifyRankOutcome(res, `Lesson completed: ${res.lesson.title}`, target);
-          }
-          return;
-        }
-
-        // Submit exercise answer
-        const exId = target.getAttribute('data-submit-ex');
-        if (exId) {
-          const optId = target.getAttribute('data-option-id');
-          this.handleChallengeSubmit(exId, optId, target);
+          this.toast('Податоците се ресетирани', 'Сите теми, грешки и рангови се вратени на почетна состојба.', 'info');
           return;
         }
 
@@ -750,7 +795,7 @@
           return;
         }
 
-        // Verify & Ship project
+        // Verify Practical Project
         if (target.id === 'btn-verify-project') {
           const projId = target.getAttribute('data-project-id');
           const key = 'project:' + projId;
@@ -760,17 +805,24 @@
           const res = CQ.verifyProject(this.state, projId, code);
           this.render();
           if (res.status === 'completed') {
-            this.notifyRankOutcome(res, 'Practical project shipped', target);
+            this.notifyRankOutcome(res, 'Практичниот проект е успешно завршен!', target);
           } else if (res.status === 'already_done') {
-            this.toast('All Checks Passed', res.message, 'info');
+            this.toast('Сите проверки поминаа', 'Проектот е веќе признаен (Режим за повторување).', 'info');
           } else {
-            this.toast('Checks Incomplete', 'Complete the unchecked goals in the live Goal Checklist first.', 'warn');
+            this.toast('Непоминати проверки', 'Пополни ги преостанатите барања во листата Автоматски проверки.', 'warn');
           }
         }
       });
 
-      // Live Editor Input (Zero re-render typing!) + Search Input
+      // Live Editor, Fill-in-the-blank & Leaderboard Search inputs
       document.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'drill-fill-input') {
+          this.ui.drillAnswerDraft = e.target.value;
+          const btn = document.getElementById('btn-check-drill');
+          if (btn) btn.disabled = e.target.value.trim() === '';
+          return;
+        }
+
         if (e.target && e.target.id === 'lb-search-input') {
           this.ui.search = e.target.value;
           const pos = e.target.selectionStart;
@@ -786,7 +838,6 @@
         if (e.target && e.target.hasAttribute('data-sandbox-editor')) {
           const key = e.target.getAttribute('data-sandbox-editor');
           this.ui.sandboxDrafts[key] = e.target.value;
-          // Auto-switch back to live output when student starts editing
           if (this.ui.sandboxPreviewMode[key] === 'target') {
             this.ui.sandboxPreviewMode[key] = 'live';
             const wrap = e.target.closest('.split-sandbox');
@@ -800,7 +851,7 @@
         }
       });
 
-      // Scroll sync between code textarea, syntax backdrop, and line-number gutter
+      // Scroll sync for live editor
       document.addEventListener('scroll', (e) => {
         if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-sandbox-editor')) {
           const key = e.target.getAttribute('data-sandbox-editor');
@@ -810,29 +861,29 @@
             hl.scrollTop = e.target.scrollTop;
             hl.scrollLeft = e.target.scrollLeft;
           }
-          if (gutter) {
-            gutter.scrollTop = e.target.scrollTop;
-          }
+          if (gutter) gutter.scrollTop = e.target.scrollTop;
         }
       }, true);
 
-      // Select dropdowns (Perspective Switcher & Leaderboard Sort)
+      // Select dropdowns
       document.addEventListener('change', (e) => {
-        if (e.target && e.target.id === 'perspective-select') {
+        if (e.target && e.target.id === 'drill-topic-select') {
+          const curDiff = (this.ui.drillSession && this.ui.drillSession.difficulty) || 'adaptive';
+          this.startDrillSession({ mode: 'topic', topicId: e.target.value, difficulty: curDiff });
+        } else if (e.target && e.target.id === 'perspective-select') {
           this.state.activeStudentId = e.target.value;
           CQ.saveState(this.state);
           this.render();
           const active = CQ.getActiveStudent(this.state);
-          this.toast('Perspective Switched', `Viewing CodeQuest as ${active.username} (Class ${active.classId}).`, 'info');
+          this.toast('Променет преглед', `Сега гледаш како ${active.username} (Клас ${active.classId}).`, 'info');
         } else if (e.target && e.target.id === 'lb-sort-select') {
           this.ui.lbSort = e.target.value;
           this.render();
         }
       });
 
-      // Keyboard Shortcuts: Tab indentation in Sandbox + 1-4/A-D/Enter in Challenges + Escape for Drawer
+      // Keyboard Shortcuts (Tab indent, Enter in fill input, 1-4 / A-D / Enter / H in Drill, Escape)
       document.addEventListener('keydown', (e) => {
-        // Tab indentation in live code editor
         if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-sandbox-editor') && e.key === 'Tab') {
           e.preventDefault();
           const ta = e.target;
@@ -855,67 +906,70 @@
           return;
         }
 
-        // Escape closes Quick-Inspect Drawer
+        // Enter inside fill-in-the-blank input submits directly
+        if (e.target && e.target.id === 'drill-fill-input' && e.key === 'Enter') {
+          e.preventDefault();
+          const btn = document.getElementById('btn-check-drill') || document.getElementById('btn-next-drill');
+          if (btn && !btn.disabled) btn.click();
+          return;
+        }
+
         if (e.key === 'Escape' && this.ui.inspectStudentId) {
           this.ui.inspectStudentId = null;
           this.renderInspectDrawer();
           return;
         }
 
-        // Ignore shortcuts while typing in inputs/textareas/selects
         const tag = e.target && e.target.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-        // Keyboard activate focused interactive cards/rows with Enter/Space
         if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button') {
           e.preventDefault();
           e.target.click();
           return;
         }
 
-        // Multiple-Choice Challenge Shortcuts (A-D / 1-4 select, Enter submit, Up/Down switch)
-        if (this.ui.view === 'learn' && this.ui.learnTab === 'challenges' && !this.ui.inspectStudentId) {
-          const diffFilter = this.ui.exerciseDiff || 'ALL';
-          const list = diffFilter === 'ALL'
-            ? CQ.EXERCISES
-            : CQ.EXERCISES.filter((ex) => ex.difficulty.toLowerCase() === diffFilter.toLowerCase());
-          if (list.length === 0) return;
+        // Drill & Practice Keyboard Shortcuts
+        if (this.ui.view === 'learn' && this.ui.learnTab === 'drill' && !this.ui.inspectStudentId) {
+          const session = this.ui.drillSession;
+          if (!session || session.finished) return;
+          const q = (CQ.DRILL_QUESTIONS || []).find((item) => item.id === session.queue[session.index]);
+          if (!q) return;
 
-          let curIdx = list.findIndex((ex) => ex.id === this.ui.focusedExerciseId);
-          if (curIdx === -1) {
-            curIdx = list.findIndex((ex) => !this.state.solvedExercises[ex.id]);
-            if (curIdx === -1) curIdx = 0;
-          }
-          const activeEx = list[curIdx];
-
-          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+          if (e.key.toLowerCase() === 'h') {
             e.preventDefault();
-            this.ui.focusedExerciseId = list[(curIdx + 1) % list.length].id;
-            this.render();
-            return;
-          }
-          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-            e.preventDefault();
-            this.ui.focusedExerciseId = list[(curIdx - 1 + list.length) % list.length].id;
-            this.render();
+            const hBtn = document.getElementById('btn-toggle-hint');
+            if (hBtn) hBtn.click();
             return;
           }
 
-          const keyMap = { '1': 'a', '2': 'b', '3': 'c', '4': 'd', 'a': 'a', 'b': 'b', 'c': 'c', 'd': 'd' };
-          const mappedOpt = keyMap[e.key.toLowerCase()];
-          if (mappedOpt && activeEx) {
+          if (e.key === 'Enter') {
             e.preventDefault();
-            this.ui.focusedExerciseId = activeEx.id;
-            this.ui.stagedOptions[activeEx.id] = mappedOpt;
-            this.render();
+            const nextBtn = document.getElementById('btn-next-drill');
+            const checkBtn = document.getElementById('btn-check-drill');
+            if (nextBtn) nextBtn.click();
+            else if (checkBtn && !checkBtn.disabled) checkBtn.click();
             return;
           }
 
-          if (e.key === 'Enter' && activeEx && this.ui.stagedOptions[activeEx.id]) {
-            e.preventDefault();
-            const optId = this.ui.stagedOptions[activeEx.id];
-            const btnEl = document.querySelector(`[data-submit-ex="${activeEx.id}"][data-option-id="${optId}"]`);
-            this.handleChallengeSubmit(activeEx.id, optId, btnEl);
+          if (q.type === 'mcq' || q.type === 'output') {
+            const idxMap = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+            const picked = idxMap[e.key.toLowerCase()];
+            if (picked !== undefined && picked < q.options.length) {
+              e.preventDefault();
+              this.ui.drillAnswerDraft = picked;
+              this.render();
+            }
+          } else if (q.type === 'tf') {
+            if (e.key === '1') { e.preventDefault(); this.ui.drillAnswerDraft = true; this.render(); }
+            if (e.key === '2') { e.preventDefault(); this.ui.drillAnswerDraft = false; this.render(); }
+          } else if (q.type === 'debug') {
+            const num = Number(e.key);
+            if (num >= 1 && num <= (q.codeLines || []).length) {
+              e.preventDefault();
+              this.ui.drillAnswerDraft = num;
+              this.render();
+            }
           }
         }
       });
@@ -926,17 +980,15 @@
         const el = document.getElementById('weekly-countdown');
         if (el) {
           const cd = CQ.getWeeklyCountdown();
-          el.textContent = `${String(cd.days).padStart(2, '0')}d ${String(cd.hours).padStart(2, '0')}h ${String(cd.minutes).padStart(2, '0')}m ${String(cd.seconds).padStart(2, '0')}s`;
+          el.textContent = `${String(cd.days).padStart(2, '0')}д ${String(cd.hours).padStart(2, '0')}ч ${String(cd.minutes).padStart(2, '0')}м ${String(cd.seconds).padStart(2, '0')}с`;
         }
 
-        if (this.ui.view === 'learn' && this.ui.learnTab === 'challenges') {
+        if (this.ui.view === 'learn' && this.ui.learnTab === 'drill') {
           const now = Date.now();
-          const hasActiveCooldown = Object.values(this.state.exerciseAttempts || {}).some(
+          const hasActiveCooldown = Object.values(this.state.drillAttempts || {}).some(
             (a) => a.cooldownUntil && now < a.cooldownUntil + 1200
           );
-          if (hasActiveCooldown) {
-            this.render();
-          }
+          if (hasActiveCooldown) this.render();
         }
       }, 1000);
     }

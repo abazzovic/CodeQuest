@@ -1,5 +1,6 @@
 /**
- * CodeQuest — Interactive Dashboard, Live Split-Screen Learn & Code Sandbox, and Profile & Badges Views
+ * CodeQuest — Почетна (9 теми по Информатика), Drill & Practice Тренер (5 типа задачи),
+ * Практични HTML/CSS проекти (Live Sandbox) и Профил & Статистика (Блумова таксономија + 7-дневна карта)
  */
 (function (global) {
   'use strict';
@@ -14,9 +15,7 @@
       .replace(/"/g, '&quot;');
   }
 
-  /**
-   * Reusable Live HTML/CSS Split-Screen Editor + Target Preview Toggle + Live Goal Checklist
-   */
+  /* ======================== LIVE SPLIT-SCREEN SANDBOX (PRACTICAL PROJECTS) ======================== */
   function renderSplitSandbox(config) {
     const {
       sandboxKey,
@@ -43,26 +42,25 @@
       <div class="split-sandbox" data-sandbox-key="${escapeHtml(sandboxKey)}">
         <div class="split-sandbox__bar">
           <div class="split-sandbox__bar-left">
-            <span class="sandbox-label">${CQ.Icons.ui('code', 14)} ${escapeHtml(title || 'Live HTML / CSS Sandbox')}</span>
-            <span class="sandbox-hint">Tab indents · Live auto-preview</span>
+            <span class="sandbox-label">${CQ.Icons.ui('code', 14)} ${escapeHtml(title || 'Интерактивен HTML / CSS едитор')}</span>
+            <span class="sandbox-hint">Tab вовлекува · Преглед во живо</span>
           </div>
           <div class="split-sandbox__bar-right">
-            <div class="preview-toggle" role="group" aria-label="Preview Mode">
+            <div class="preview-toggle" role="group" aria-label="Режим на преглед">
               <button class="preview-toggle__btn ${previewMode !== 'target' ? 'is-active' : ''}" data-preview-mode="live" data-sandbox-key="${escapeHtml(sandboxKey)}">
-                Live Output
+                Резултат во живо
               </button>
               <button class="preview-toggle__btn ${previewMode === 'target' ? 'is-active' : ''}" data-preview-mode="target" data-sandbox-key="${escapeHtml(sandboxKey)}">
-                ${CQ.Icons.ui('eye', 12)} Target Preview
+                ${CQ.Icons.ui('eye', 12)} Целен изглед
               </button>
             </div>
-            <button class="btn btn--xs btn--subtle" data-reset-sandbox="${escapeHtml(sandboxKey)}" title="Reset starter code">
-              ${CQ.Icons.ui('refresh', 12)} Reset
+            <button class="btn btn--xs btn--subtle" data-reset-sandbox="${escapeHtml(sandboxKey)}" title="Врати почетен код">
+              ${CQ.Icons.ui('refresh', 12)} Ресетирај
             </button>
           </div>
         </div>
 
         <div class="split-sandbox__panes">
-          <!-- Left Pane: Line-Numbered Syntax-Highlighted Editor -->
           <div class="code-editor-wrap">
             <div class="code-gutter tabular" id="gutter-${escapeHtml(sandboxKey)}" aria-hidden="true">${lineNums}</div>
             <div class="code-stage">
@@ -75,33 +73,27 @@
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
-                aria-label="HTML and CSS code editor"
+                aria-label="Уредувач на HTML и CSS код"
               >${escapeHtml(code)}</textarea>
             </div>
           </div>
 
-          <!-- Right Pane: Live / Target Browser Preview + Live Goal Checklist -->
           <div class="preview-pane">
             <div class="preview-frame-wrap">
               <div class="preview-frame-chrome">
                 <span class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                 <span class="preview-mode-tag" id="mode-tag-${escapeHtml(sandboxKey)}">
-                  ${previewMode === 'target' ? 'Target Design Reference' : 'Live Browser Preview'}
+                  ${previewMode === 'target' ? 'Референтен целен изглед' : 'Преглед во прелистувач'}
                 </span>
               </div>
-              <iframe
-                class="sandbox-iframe"
-                id="iframe-${escapeHtml(sandboxKey)}"
-                sandbox=""
-                title="${escapeHtml(title || 'Live Preview')}"
-              ></iframe>
+              <iframe class="sandbox-iframe" id="iframe-${escapeHtml(sandboxKey)}" sandbox="" title="${escapeHtml(title || 'Преглед во живо')}"></iframe>
             </div>
 
             <div class="goal-checklist" id="checks-${escapeHtml(sandboxKey)}">
               <div class="goal-checklist__head">
-                <strong>Goal Checklist</strong>
+                <strong>Автоматски проверки</strong>
                 <span class="goal-count tabular ${passedCount === checks.length ? 'is-all-done' : ''}" id="check-count-${escapeHtml(sandboxKey)}">
-                  ${passedCount}/${checks.length} passed
+                  ${passedCount}/${checks.length} поминати
                 </span>
               </div>
               <ul>
@@ -118,8 +110,8 @@
 
         <div class="split-sandbox__footer">
           ${isCompleted
-            ? `<span class="claimed-tag">${CQ.Icons.ui('checkCircle', 15)} Completed — XP Credited (Practice Mode)</span>`
-            : `<span class="muted-xs">Pass all checks or mark ready to claim your XP reward.</span>`}
+            ? `<span class="claimed-tag">${CQ.Icons.ui('checkCircle', 15)} Завршено — XP доделени (Режим за повторување)</span>`
+            : `<span class="muted-xs">Помини ги сите проверки за да освоиш XP награда.</span>`}
           <button class="btn btn--primary" ${actionBtnId ? `id="${actionBtnId}"` : ''} ${actionDataAttr}>
             ${CQ.Icons.ui('check', 15)} ${escapeHtml(actionLabel)}
           </button>
@@ -128,7 +120,7 @@
     `;
   }
 
-  /* ======================== 1. DASHBOARD (3-SECOND CLARITY) ======================== */
+  /* ======================== 1. ПОЧЕТНА (9 ТЕМИ + СТАТУС + МИСИИ) ======================== */
   CQ.renderDashboardView = function (state) {
     const overall = CQ.computeRankings(state.students, 'overall', 'ALL');
     const insights = CQ.getPersonalInsights(overall, state.activeStudentId, 'overall');
@@ -136,141 +128,138 @@
     const myIdx = overall.findIndex((s) => s.id === me.id);
     const streakInfo = CQ.getStreakMultiplier(me.streak);
 
-    // Custom Rival Target (if chosen via Leaderboard Quick-Inspect)
+    const topics = CQ.getAllTopicsProgress(state);
+    const mistakeCount = (state.drillMistakes || []).length;
+    const solvedTotal = Object.keys(state.solvedDrills || {}).length;
+    const totalQuestions = (CQ.DRILL_QUESTIONS || []).length;
+    const overallMasteryPct = Math.round((solvedTotal / Math.max(1, totalQuestions)) * 100);
+
     const customRival = state.rivalStudentId
       ? overall.find((s) => s.id === state.rivalStudentId && s.id !== me.id)
       : null;
     const targetRival = customRival || insights.above;
     const rivalXpGap = targetRival ? Math.max(1, targetRival.totalXp - me.totalXp + 1) : 0;
 
-    // Next recommended HTML/CSS action
-    const nextLesson = CQ.LESSONS.find((l) => !state.completedLessons.includes(l.id));
-    const nextExercise = CQ.EXERCISES.find((e) => !state.solvedExercises[e.id]);
-    const lessonPct = Math.round((me.lessonsCompleted / (me.totalLessons || 24)) * 100);
-
-    let heroAction;
-    if (nextLesson) {
-      heroAction = {
-        eyebrow: `Next Lesson · ${nextLesson.module}`,
-        title: nextLesson.title,
-        desc: nextLesson.summary,
-        xp: `+${nextLesson.xp} XP`,
-        difficulty: nextLesson.difficulty,
-        ctaText: 'Continue Lesson',
-        ctaAttr: `data-open-lesson="${nextLesson.id}"`
-      };
-    } else if (nextExercise) {
-      heroAction = {
-        eyebrow: `Next Coding Challenge · ${nextExercise.topic}`,
-        title: nextExercise.title,
-        desc: nextExercise.prompt,
-        xp: `+${nextExercise.baseXp} XP`,
-        difficulty: nextExercise.difficulty,
-        ctaText: 'Continue Challenge',
-        ctaAttr: `data-open-learn-tab="challenges"`
-      };
-    } else {
-      heroAction = {
-        eyebrow: 'Practical Build',
-        title: 'Build a Responsive Student Rank Card',
-        desc: 'Put your HTML5 & CSS3 mastery to the test in the live split-screen sandbox.',
-        xp: '+220 XP',
-        difficulty: 'Hard',
-        ctaText: 'Open Sandbox',
-        ctaAttr: `data-open-learn-tab="projects"`
-      };
-    }
-
-    // Exactly 3 students around user: 1 above, user, 1 below
     let sliceStart = Math.max(0, myIdx - 1);
-    if (sliceStart + 3 > overall.length) {
-      sliceStart = Math.max(0, overall.length - 3);
-    }
+    if (sliceStart + 3 > overall.length) sliceStart = Math.max(0, overall.length - 3);
     const nearbyThree = overall.slice(sliceStart, sliceStart + 3);
+
+    const diffLabel = (CQ.DIFFICULTY_META[state.adaptiveDifficulty] || CQ.DIFFICULTY_META.medium).label;
 
     return `
       <div class="view-dashboard">
-        <!-- SECTION 1: Hero Action Card ("Continue Learning") -->
-        <section class="hero-action-card interactive-card" aria-label="Continue Learning">
+        <!-- Заглавие и брзи акции -->
+        <section class="hero-action-card" aria-label="Избери тема за вежбање">
           <div class="hero-action-card__main">
             <div class="hero-action-card__top">
-              <span class="eyebrow-pill">${escapeHtml(heroAction.eyebrow)}</span>
-              <span class="diff-pill diff-pill--${heroAction.difficulty.toLowerCase()}">${escapeHtml(heroAction.difficulty)}</span>
-              <span class="xp-amber-pill tabular">${CQ.Icons.ui('bolt', 12)} ${heroAction.xp}</span>
+              <span class="eyebrow-pill">Информатика · 15–18 години</span>
+              <span class="diff-pill diff-pill--medium">Drill &amp; Practice</span>
+              <span class="xp-amber-pill tabular">${CQ.Icons.ui('bolt', 12)} Адаптивно: ${diffLabel}</span>
             </div>
-            <h1 class="hero-action-card__title">${escapeHtml(heroAction.title)}</h1>
-            <p class="hero-action-card__desc">${escapeHtml(heroAction.desc)}</p>
-
+            <h1 class="hero-action-card__title">Избери тема за вежбање</h1>
+            <p class="hero-action-card__desc">
+              Утврди го знаењето по информатика преку повторување, непосредна повратна информација и прилагодлива тежина.
+            </p>
             <div class="hero-action-card__progress">
               <div class="hero-action-card__progress-meta tabular">
-                <span>HTML5 &amp; CSS3 Path Progress</span>
-                <strong>${me.lessonsCompleted} / ${me.totalLessons} lessons (${lessonPct}%)</strong>
+                <span>Вкупен напредок низ 9 теми</span>
+                <strong>${solvedTotal} / ${totalQuestions} задачи (${overallMasteryPct}%)</strong>
               </div>
               <div class="progress-track">
-                <div class="progress-fill" style="width:${lessonPct}%"></div>
+                <div class="progress-fill" style="width:${overallMasteryPct}%"></div>
               </div>
             </div>
           </div>
 
           <div class="hero-action-card__cta">
-            <button class="btn btn--primary btn--lg" ${heroAction.ctaAttr}>
-              ${CQ.Icons.ui('play', 15)} ${heroAction.ctaText}
+            <button class="btn btn--primary btn--lg" data-start-drill="random">
+              ${CQ.Icons.ui('play', 15)} Случаен квиз
             </button>
-            <button class="btn btn--subtle btn--sm" data-open-learn-tab="challenges">
-              or solve a quick challenge
+            <button class="btn ${mistakeCount > 0 ? 'btn--emerald' : 'btn--subtle'} btn--sm" data-start-drill="mistakes" ${mistakeCount === 0 ? 'disabled' : ''}>
+              ${CQ.Icons.ui('refresh', 14)} Повтори грешки (${mistakeCount})
             </button>
           </div>
         </section>
 
-        <!-- SECTION 2: Compact Personal Status Strip (4 Key Metrics) -->
-        <section class="status-strip" aria-label="Personal Status">
+        <!-- Компактен Статус-појас (4 клучни метрики) -->
+        <section class="status-strip" aria-label="Личен статус">
           <div class="status-strip__cell">
-            <span class="status-strip__label">Current Rank</span>
+            <span class="status-strip__label">Моментален ранг</span>
             <div class="status-strip__val tabular">
               <strong>#${me.rank}</strong>
               ${me.rankDelta > 0
                 ? `<span class="delta delta--up">${CQ.Icons.ui('arrowUp', 12)}+${me.rankDelta}</span>`
-                : me.rankDelta < 0
-                  ? `<span class="delta delta--down">${CQ.Icons.ui('arrowDown', 12)}${Math.abs(me.rankDelta)}</span>`
-                  : `<span class="muted-xs">Class ${escapeHtml(me.classId)}</span>`}
+                : `<span class="muted-xs">${escapeHtml(me.classId)}</span>`}
             </div>
           </div>
 
           <div class="status-strip__cell">
-            <span class="status-strip__label">Official Grade</span>
+            <span class="status-strip__label">Официјална оценка</span>
             <div class="status-strip__val tabular">
-              <strong>Grade ${me.officialGrade}</strong>
-              <span class="grade-dot grade-dot--${me.officialGrade}">${me.isOfficialTop3Percent ? 'Top 3%' : me.officialRank <= 5 ? 'Top 5' : 'Mastery'}</span>
+              <strong>Оценка ${me.officialGrade}</strong>
+              <span class="grade-dot grade-dot--${me.officialGrade}">${me.isOfficialTop3Percent ? 'Топ 3%' : me.officialRank <= 5 ? 'Топ 5' : 'Знаење'}</span>
             </div>
           </div>
 
           <div class="status-strip__cell">
-            <span class="status-strip__label">Active Streak</span>
+            <span class="status-strip__label">Серија (Streak)</span>
             <div class="status-strip__val tabular">
               <span class="streak-accent">${CQ.Icons.ui('flame', 17)}</span>
-              <strong>${me.streak} days</strong>
-              <span class="muted-xs">${streakInfo.mult > 1 ? `+${Math.round((streakInfo.mult - 1) * 100)}% XP` : 'Keep going'}</span>
+              <strong>${me.streak} дена</strong>
+              <span class="muted-xs">${streakInfo.mult > 1 ? `+${Math.round((streakInfo.mult - 1) * 100)}% XP` : 'Вежбај'}</span>
             </div>
           </div>
 
           <div class="status-strip__cell ${customRival ? 'status-strip__cell--rival' : ''}">
             <span class="status-strip__label">
-              ${customRival ? `Active Rival (#${customRival.rank})` : targetRival ? `To Pass #${targetRival.rank}` : 'Leaderboard Lead'}
+              ${customRival ? `Активен ривал (#${customRival.rank})` : targetRival ? `До ранг #${targetRival.rank}` : 'Водство'}
             </span>
             <div class="status-strip__val tabular">
               ${targetRival && targetRival.totalXp >= me.totalXp
-                ? `<strong>${rivalXpGap.toLocaleString()} XP</strong><button class="inline-inspect-link" data-inspect-student="${targetRival.id}">vs ${escapeHtml(targetRival.username)}</button>`
-                : `<strong>#1 Overall</strong><span class="delta delta--up">Grade 10</span>`}
+                ? `<strong>${rivalXpGap.toLocaleString()} XP</strong><button class="inline-inspect-link" data-inspect-student="${targetRival.id}">против ${escapeHtml(targetRival.username)}</button>`
+                : `<strong>#1 Вкупно</strong><span class="delta delta--up">Оценка 10</span>`}
             </div>
           </div>
         </section>
 
-        <!-- SECTION 3: Today's Quick Quests & Mini-Leaderboard Preview -->
-        <section class="dashboard-pair" aria-label="Daily Quests and Nearby Standings">
+        <!-- Мрежа од 9 теми по Информатика -->
+        <section class="topics-section" aria-label="Теми по Информатика">
+          <div class="section-inline-head">
+            <h2>Теми по Информатика (9 области)</h2>
+            <span class="muted-xs">Кликни на тема за да започнеш Drill &amp; Practice сесија</span>
+          </div>
+          <div class="topics-grid">
+            ${topics.map((t) => `
+              <article class="topic-card interactive-card topic-card--${t.accent}" data-start-topic="${t.id}" role="button" tabindex="0">
+                <div class="topic-card__top">
+                  <span class="topic-card__icon">${CQ.Icons.ui(t.icon, 18)}</span>
+                  <div class="topic-card__badges">
+                    ${t.mistakes > 0 ? `<span class="topic-mistake-tag tabular">${t.mistakes} грешки</span>` : ''}
+                    <span class="topic-pct-tag tabular ${t.pct === 100 ? 'is-complete' : ''}">${t.pct}%</span>
+                  </div>
+                </div>
+                <h3 class="topic-card__title">${escapeHtml(t.name)}</h3>
+                <p class="topic-card__desc">${escapeHtml(t.desc)}</p>
+                <div class="topic-card__foot">
+                  <div class="topic-card__progress-meta tabular">
+                    <span>Напредок: <strong>${t.pct}%</strong></span>
+                    <span class="muted-xs">${t.solved}/${t.total} задачи</span>
+                  </div>
+                  <div class="mini-track">
+                    <div class="mini-fill ${t.pct === 100 ? 'mini-fill--emerald' : ''}" style="width:${t.pct}%"></div>
+                  </div>
+                </div>
+              </article>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Дневни мисии & Блиски ученици -->
+        <section class="dashboard-pair" aria-label="Дневни мисии и близок пласман">
           <div class="panel-card">
             <div class="panel-card__head">
-              <h2>${CQ.Icons.ui('calendar', 16)} Today's Quick Quests</h2>
-              <span class="muted-xs">Click any quest to act</span>
+              <h2>${CQ.Icons.ui('calendar', 16)} Дневни мисии</h2>
+              <span class="muted-xs">Кликни за вежбање или награда</span>
             </div>
 
             <div class="daily-tasks-list">
@@ -282,11 +271,11 @@
                   ? ''
                   : ready
                     ? `data-claim-task="${task.id}"`
-                    : task.targetType === 'lesson'
-                      ? `data-open-learn-tab="path"`
+                    : task.targetType === 'mistakes'
+                      ? `data-start-drill="mistakes"`
                       : task.targetType === 'hard'
-                        ? `data-open-challenge-diff="Hard"`
-                        : `data-open-learn-tab="challenges"`;
+                        ? `data-start-drill-diff="hard"`
+                        : `data-start-drill="random"`;
                 return `
                   <div class="daily-task-item interactive-row ${prog.claimed ? 'is-claimed' : ''} ${ready ? 'is-ready' : ''}" ${actionAttr} role="button" tabindex="0">
                     <span class="quest-checkbox ${prog.claimed ? 'is-checked' : ready ? 'is-ready' : ''}" aria-hidden="true">
@@ -301,9 +290,9 @@
                     </div>
                     <div class="daily-task-item__action">
                       ${prog.claimed
-                        ? `<span class="claimed-tag">Claimed</span>`
+                        ? `<span class="claimed-tag">Преземено</span>`
                         : ready
-                          ? `<span class="btn btn--sm btn--emerald">Claim</span>`
+                          ? `<span class="btn btn--sm btn--emerald">Земи XP</span>`
                           : `<span class="btn btn--sm btn--subtle tabular">${prog.count}/${task.targetCount} ${CQ.Icons.ui('arrowRight', 12)}</span>`}
                     </div>
                   </div>
@@ -314,8 +303,8 @@
 
           <div class="panel-card">
             <div class="panel-card__head">
-              <h2>${CQ.Icons.ui('trophy', 16)} Right Around You</h2>
-              <button class="link-btn" data-nav="leaderboard">View Full Leaderboard ${CQ.Icons.ui('arrowRight', 13)}</button>
+              <h2>${CQ.Icons.ui('trophy', 16)} Ученици околу тебе</h2>
+              <button class="link-btn" data-nav="leaderboard">Цела ранг-листа ${CQ.Icons.ui('arrowRight', 13)}</button>
             </div>
 
             <div class="nearby-list">
@@ -324,21 +313,21 @@
                 const isRival = state.rivalStudentId === stu.id;
                 const diffFromMe = stu.totalXp - me.totalXp;
                 return `
-                  <div class="nearby-row interactive-row ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Click to compare stats">
+                  <div class="nearby-row interactive-row ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Кликни за споредба">
                     <span class="nearby-row__rank tabular">${CQ.Icons.rankIndicator(stu.rank, 18)} ${stu.rank <= 5 ? `#${stu.rank}` : ''}</span>
                     ${CQ.Icons.avatar(stu, 34)}
                     <div class="nearby-row__info">
                       <div class="nearby-row__name">
                         <strong>${escapeHtml(stu.username)}</strong>
-                        ${isMe ? '<span class="you-pill">YOU</span>' : ''}
-                        ${isRival ? '<span class="rival-pill">RIVAL</span>' : ''}
+                        ${isMe ? '<span class="you-pill">ТИ</span>' : ''}
+                        ${isRival ? '<span class="rival-pill">РИВАЛ</span>' : ''}
                       </div>
-                      <span class="muted-xs tabular">Grade ${stu.officialGrade} · ${stu.accuracy}% acc</span>
+                      <span class="muted-xs tabular">Оценка ${stu.officialGrade} · ${stu.accuracy}% точност</span>
                     </div>
                     <div class="nearby-row__right tabular">
                       <strong>${stu.totalXp.toLocaleString()} XP</strong>
                       <span class="nearby-gap ${isMe ? 'is-self' : diffFromMe > 0 ? 'is-ahead' : 'is-behind'}">
-                        ${isMe ? 'Your spot' : diffFromMe > 0 ? `+${diffFromMe} ahead` : `${Math.abs(diffFromMe)} behind`}
+                        ${isMe ? 'Твоја позиција' : diffFromMe > 0 ? `+${diffFromMe} пред тебе` : `${Math.abs(diffFromMe)} зад тебе`}
                       </span>
                     </div>
                   </div>
@@ -351,224 +340,296 @@
     `;
   };
 
-  /* ======================== 2. LEARN & CODE (LIVE SANDBOX + COMBO CHALLENGES) ======================== */
+  /* ======================== 2. ВЕЖБАЈ (DRILL & PRACTICE + ПРАКТИЧНИ ПРОЕКТИ) ======================== */
   CQ.renderLearnView = function (state, uiState) {
-    const tab = uiState.learnTab || 'path';
-    const selectedLessonId = uiState.activeLessonId || CQ.LESSONS[2].id;
-    const activeLesson = CQ.LESSONS.find((l) => l.id === selectedLessonId) || CQ.LESSONS[0];
-    const isLessonDone = state.completedLessons.includes(activeLesson.id);
+    const tab = uiState.learnTab || 'drill';
+    const mistakeCount = (state.drillMistakes || []).length;
+    const combo = state.comboStreak || 0;
 
-    const diffFilter = uiState.exerciseDiff || 'ALL';
-    const filteredExercises = diffFilter === 'ALL'
-      ? CQ.EXERCISES
-      : CQ.EXERCISES.filter((e) => e.difficulty.toLowerCase() === diffFilter.toLowerCase());
+    // Active Drill session
+    const session = uiState.drillSession || { mode: 'topic', topicId: 'programming', difficulty: 'adaptive', queue: [], index: 0, finished: false, correctCount: 0, earnedXp: 0 };
+    const currentQId = session.queue[session.index];
+    const q = (CQ.DRILL_QUESTIONS || []).find((item) => item.id === currentQId);
 
     const activeProjectId = uiState.activeProjectId || CQ.PROJECTS[0].id;
     const project = CQ.PROJECTS.find((p) => p.id === activeProjectId) || CQ.PROJECTS[0];
     const projDone = state.completedProjects.includes(project.id);
-
-    const completedLessonCount = state.completedLessons.length;
-    const solvedExCount = Object.keys(state.solvedExercises || {}).length;
-    const combo = state.comboStreak || 0;
-
-    // Sandbox keys & drafts
-    const lessonKey = 'lesson:' + activeLesson.id;
-    const lessonCode = (uiState.sandboxDrafts && uiState.sandboxDrafts[lessonKey] !== undefined)
-      ? uiState.sandboxDrafts[lessonKey]
-      : activeLesson.sandbox.starterCode;
-    const lessonPreviewMode = (uiState.sandboxPreviewMode && uiState.sandboxPreviewMode[lessonKey]) || 'live';
-
     const projKey = 'project:' + project.id;
     const projCode = (uiState.sandboxDrafts && uiState.sandboxDrafts[projKey] !== undefined)
       ? uiState.sandboxDrafts[projKey]
       : project.starterCode;
     const projPreviewMode = (uiState.sandboxPreviewMode && uiState.sandboxPreviewMode[projKey]) || 'live';
 
-    // Active focused challenge for keyboard shortcuts (1-4 / A-D / Enter)
-    const focusedExId = (uiState.focusedExerciseId && filteredExercises.some((e) => e.id === uiState.focusedExerciseId))
-      ? uiState.focusedExerciseId
-      : (filteredExercises.find((e) => !state.solvedExercises[e.id]) || filteredExercises[0] || {}).id;
+    const adaptiveDiffLabel = (CQ.DIFFICULTY_META[state.adaptiveDifficulty] || CQ.DIFFICULTY_META.medium).label;
+
+    function renderDrillQuestionCard() {
+      if (session.mode === 'mistakes' && session.queue.length === 0) {
+        return `
+          <div class="panel-card drill-empty-card">
+            <span class="drill-empty-icon">${CQ.Icons.ui('checkCircle', 32)}</span>
+            <h2>Немаш непоправени грешки!</h2>
+            <p class="muted">Сите претходни грешки се успешно совладани. Продолжи со случаен микс или избери тема.</p>
+            <div class="drill-empty-actions">
+              <button class="btn btn--primary" data-start-drill="random">${CQ.Icons.ui('play', 14)} Случаен квиз</button>
+              <button class="btn btn--subtle" data-nav="dashboard">Назад кон 9-те теми</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (session.finished || !q) {
+        const total = Math.max(1, session.queue.length);
+        const sessPct = Math.round((session.correctCount / total) * 100);
+        return `
+          <div class="panel-card drill-summary-card reveal-anim">
+            <span class="drill-empty-icon">${CQ.Icons.trophy('gold', 34)}</span>
+            <h2>Сесијата е завршена!</h2>
+            <p class="muted">Одлично вежбање — твојот напредок и ранг-листата се ажурирани во живо.</p>
+            <div class="drill-summary-stats tabular">
+              <div><span>Точни одговори</span><strong>${session.correctCount} / ${total} (${sessPct}%)</strong></div>
+              <div><span>Освоени XP</span><strong>+${session.earnedXp} XP</strong></div>
+              <div><span>Адаптивно ниво</span><strong>${adaptiveDiffLabel}</strong></div>
+            </div>
+            <div class="drill-empty-actions">
+              <button class="btn btn--primary" data-restart-drill="true">${CQ.Icons.ui('refresh', 14)} Нова сесија</button>
+              <button class="btn btn--subtle" data-start-drill="random">Случаен микс</button>
+              ${mistakeCount > 0 ? `<button class="btn btn--emerald" data-start-drill="mistakes">Повтори грешки (${mistakeCount})</button>` : ''}
+              <button class="btn btn--subtle" data-nav="leaderboard">Види ранг-листа</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const topicObj = (CQ.TOPICS || []).find((t) => t.id === q.topicId) || { name: 'Информатика', shortName: 'Информатика' };
+      const typeMeta = CQ.TASK_TYPES[q.type] || { label: 'Задача', icon: 'code' };
+      const diffMeta = CQ.DIFFICULTY_META[q.difficulty] || CQ.DIFFICULTY_META.medium;
+      const bloomObj = (CQ.BLOOM_LEVELS || []).find((b) => b.id === q.bloom) || { label: 'Примена', activity: 'Решавање задачи' };
+      const fb = uiState.drillFeedback;
+      const showHint = Boolean(uiState.drillHintOpen);
+      const draftAns = uiState.drillAnswerDraft;
+      const isRetrySimilar = Boolean(session.insertedSimilarIds && session.insertedSimilarIds[q.id]);
+      const att = state.drillAttempts[q.id] || { cooldownUntil: 0 };
+      const now = Date.now();
+      const cooldownSec = att.cooldownUntil && now < att.cooldownUntil ? Math.ceil((att.cooldownUntil - now) / 1000) : 0;
+
+      const progPct = Math.round(((session.index + (fb && fb.kind === 'success' ? 1 : 0)) / Math.max(1, session.queue.length)) * 100);
+
+      let inputUi = '';
+      if (q.type === 'mcq' || q.type === 'output') {
+        inputUi = `
+          ${q.code ? `<pre class="code-mini"><code>${CQ.highlightCode(q.code)}</code></pre>` : ''}
+          <div class="options-list">
+            ${q.options.map((opt, idx) => {
+              const selected = draftAns !== null && draftAns !== undefined && Number(draftAns) === idx;
+              const isCorrectRevealed = fb && fb.kind === 'success' && idx === q.correctIndex;
+              return `
+                <button
+                  class="option-btn ${selected ? 'is-staged' : ''} ${isCorrectRevealed ? 'is-correct' : ''}"
+                  data-select-drill-answer="${idx}"
+                  ${cooldownSec > 0 ? 'disabled' : ''}
+                >
+                  <span class="option-key tabular">${String.fromCharCode(65 + idx)}</span>
+                  <span>${escapeHtml(opt)}</span>
+                  <span class="option-num-hint tabular">${idx + 1}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'tf') {
+        inputUi = `
+          <div class="tf-grid">
+            <button class="tf-btn ${draftAns === true ? 'is-staged' : ''} ${fb && fb.kind === 'success' && q.correctBool === true ? 'is-correct' : ''}" data-select-drill-answer="true" ${cooldownSec > 0 ? 'disabled' : ''}>
+              ${CQ.Icons.ui('checkCircle', 18)}
+              <strong>Точно</strong>
+              <span class="option-num-hint tabular">1</span>
+            </button>
+            <button class="tf-btn ${draftAns === false ? 'is-staged' : ''} ${fb && fb.kind === 'success' && q.correctBool === false ? 'is-correct' : ''}" data-select-drill-answer="false" ${cooldownSec > 0 ? 'disabled' : ''}>
+              ${CQ.Icons.ui('xCircle', 18)}
+              <strong>Неточно</strong>
+              <span class="option-num-hint tabular">2</span>
+            </button>
+          </div>
+        `;
+      } else if (q.type === 'fill') {
+        inputUi = `
+          ${q.code ? `<pre class="code-mini"><code>${CQ.highlightCode(q.code)}</code></pre>` : ''}
+          <div class="fill-input-wrap">
+            <label for="drill-fill-input" class="muted-xs">Внеси го делот од кодот што недостасува:</label>
+            <input
+              type="text"
+              id="drill-fill-input"
+              class="drill-fill-input"
+              placeholder="${escapeHtml(q.placeholder || 'Внеси одговор...')}"
+              value="${escapeHtml(typeof draftAns === 'string' ? draftAns : '')}"
+              autocomplete="off"
+              spellcheck="false"
+              ${cooldownSec > 0 ? 'disabled' : ''}
+            />
+          </div>
+        `;
+      } else if (q.type === 'debug') {
+        inputUi = `
+          <div class="debug-code-box" role="radiogroup" aria-label="Избери го редот со грешка">
+            <div class="debug-code-box__head">Кликни на редот каде се наоѓа грешката:</div>
+            ${(q.codeLines || []).map((line, idx) => {
+              const lineNum = idx + 1;
+              const selected = Number(draftAns) === lineNum;
+              const isCorrectRevealed = fb && fb.kind === 'success' && lineNum === q.correctLine;
+              return `
+                <button
+                  class="debug-line-btn ${selected ? 'is-staged' : ''} ${isCorrectRevealed ? 'is-correct' : ''}"
+                  data-select-drill-answer="${lineNum}"
+                  ${cooldownSec > 0 ? 'disabled' : ''}
+                >
+                  <span class="debug-line-num tabular">${lineNum}</span>
+                  <code>${CQ.highlightCode(line)}</code>
+                  ${selected ? '<span class="debug-pick-tag">Избрано</span>' : ''}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      const canCheck = cooldownSec === 0 && draftAns !== null && draftAns !== undefined && String(draftAns).trim() !== '';
+
+      return `
+        <article class="panel-card drill-card">
+          <div class="drill-card__header">
+            <div class="drill-card__meta">
+              <span class="eyebrow-pill">CodeQuest · ${escapeHtml(topicObj.shortName)}</span>
+              <span class="diff-pill diff-pill--${q.difficulty}">${diffMeta.label}</span>
+              <span class="task-type-pill">${CQ.Icons.ui(typeMeta.icon, 12)} ${typeMeta.label}</span>
+              <span class="bloom-pill" title="Блумова таксономија: ${escapeHtml(bloomObj.activity)}">Блум: ${escapeHtml(bloomObj.label)}</span>
+              ${isRetrySimilar ? '<span class="similar-retry-pill">Слична задача за утврдување</span>' : ''}
+            </div>
+            <div class="drill-card__counter tabular">
+              <span>Прашање <strong>${session.index + 1}</strong> од <strong>${session.queue.length}</strong></span>
+              <span class="xp-amber-pill">+${diffMeta.xp} XP</span>
+            </div>
+          </div>
+
+          <div class="progress-track" style="margin-bottom:18px;">
+            <div class="progress-fill" style="width:${progPct}%"></div>
+          </div>
+
+          <h2 class="drill-prompt">${escapeHtml(q.prompt)}</h2>
+
+          ${inputUi}
+
+          ${showHint ? `
+            <div class="drill-hint-box reveal-anim">
+              ${CQ.Icons.ui('info', 15)}
+              <div><strong>Помош (Hint):</strong> ${escapeHtml(q.hint)}</div>
+            </div>
+          ` : ''}
+
+          ${cooldownSec > 0 ? `
+            <div class="ex-feedback ex-feedback--cooldown reveal-anim">
+              <div class="ex-feedback__title">${CQ.Icons.ui('lock', 14)} <strong class="tabular">Пауза за размислување (${cooldownSec}с)</strong></div>
+              <p>Прочитај ја помошта и објаснувањето пред следниот обид.</p>
+              <div class="hint-line"><strong>Помош:</strong> ${escapeHtml(q.hint)}</div>
+            </div>
+          ` : fb ? `
+            <div class="ex-feedback ex-feedback--${fb.kind} reveal-anim">
+              <strong>${escapeHtml(fb.title)}</strong>
+              <p>${escapeHtml(fb.detail)}</p>
+              ${fb.adaptiveNotice ? `<div class="adaptive-note">${CQ.Icons.ui('sliders', 13)} ${escapeHtml(fb.adaptiveNotice)}</div>` : ''}
+              ${fb.similarQueued ? `<div class="similar-note">${CQ.Icons.ui('refresh', 13)} Додадена е слична задача веднаш потоа за целосно совладување!</div>` : ''}
+            </div>
+          ` : ''}
+
+          <div class="drill-card__footer">
+            <button class="btn btn--subtle btn--sm" id="btn-toggle-hint">
+              ${CQ.Icons.ui('info', 14)} ${showHint ? 'Скриј помош' : 'Прикажи помош (Hint)'}
+            </button>
+
+            <div class="drill-card__actions">
+              ${fb && (fb.kind === 'success' || fb.kind === 'info')
+                ? `<button class="btn btn--primary" id="btn-next-drill">
+                     ${session.index + 1 < session.queue.length ? `Следно прашање ${CQ.Icons.ui('arrowRight', 14)}` : 'Заврши сесија'}
+                   </button>`
+                : `
+                  ${fb && fb.kind === 'error' && fb.similarQueued ? `<button class="btn btn--subtle" id="btn-next-drill">Премини на слична задача ${CQ.Icons.ui('arrowRight', 14)}</button>` : ''}
+                  <button class="btn btn--primary" id="btn-check-drill" ${canCheck ? '' : 'disabled'}>
+                    Провери одговор
+                  </button>
+                `}
+            </div>
+          </div>
+        </article>
+      `;
+    }
 
     return `
       <div class="view-learn">
         <header class="section-topbar">
           <div>
-            <h1 class="page-title">Learn &amp; Code</h1>
-            <p class="page-subtitle">Code live in split-screen HTML/CSS sandboxes, build first-try streaks, and ship projects.</p>
+            <h1 class="page-title">Вежбање — Drill &amp; Practice</h1>
+            <p class="page-subtitle">5 типови интерактивни задачи, адаптивна тежина, повторување грешки и преглед во живо.</p>
           </div>
-          <div class="segmented-tabs" role="tablist" aria-label="Learn & Code Sections">
-            <button class="seg-tab ${tab === 'path' ? 'is-active' : ''}" data-learn-tab="path">
-              ${CQ.Icons.ui('layers', 14)} Course Path <span class="tab-count tabular">${completedLessonCount}/${CQ.LESSONS.length}</span>
-            </button>
-            <button class="seg-tab ${tab === 'challenges' ? 'is-active' : ''}" data-learn-tab="challenges">
-              ${CQ.Icons.ui('code', 14)} Challenges <span class="tab-count tabular">${solvedExCount}/${CQ.EXERCISES.length}</span>
+          <div class="segmented-tabs" role="tablist" aria-label="Режими за вежбање">
+            <button class="seg-tab ${tab === 'drill' ? 'is-active' : ''}" data-learn-tab="drill">
+              ${CQ.Icons.ui('layers', 14)} Drill &amp; Practice
             </button>
             <button class="seg-tab ${tab === 'projects' ? 'is-active' : ''}" data-learn-tab="projects">
-              ${CQ.Icons.ui('rocket', 14)} Mini-Projects <span class="tab-count tabular">${state.completedProjects.length}/${CQ.PROJECTS.length}</span>
+              ${CQ.Icons.ui('code', 14)} Практични проекти <span class="tab-count tabular">${state.completedProjects.length}/${CQ.PROJECTS.length}</span>
             </button>
           </div>
         </header>
 
-        ${tab === 'path' ? `
-          <div class="skill-path-layout">
-            <aside class="skill-tree" aria-label="HTML and CSS Skill Path">
-              ${CQ.LESSONS.map((lesson, idx) => {
-                const done = state.completedLessons.includes(lesson.id);
-                const pairedEx = CQ.EXERCISES[idx];
-                const exSolved = pairedEx && Boolean(state.solvedExercises[pairedEx.id]);
-                const active = lesson.id === activeLesson.id;
-                return `
-                  <div class="skill-node ${active ? 'is-active' : ''} ${done ? 'is-done' : ''}">
-                    <div class="skill-node__rail">
-                      <span class="skill-node__dot tabular">${done ? CQ.Icons.ui('check', 12) : idx + 1}</span>
-                      ${idx < CQ.LESSONS.length - 1 ? '<span class="skill-node__line"></span>' : ''}
-                    </div>
-                    <button class="skill-node__card" data-select-lesson="${lesson.id}">
-                      <div class="skill-node__meta">
-                        <span class="diff-pill diff-pill--${lesson.difficulty.toLowerCase()}">${escapeHtml(lesson.difficulty)}</span>
-                        <span class="muted-xs">${escapeHtml(lesson.module)}</span>
-                        <span class="xp-amber-pill tabular">${done ? 'Done' : `+${lesson.xp} XP`}</span>
-                      </div>
-                      <strong class="skill-node__title">${escapeHtml(lesson.title)}</strong>
-                      ${pairedEx ? `
-                        <div class="skill-node__paired">
-                          <span>Challenge: ${escapeHtml(pairedEx.title)}</span>
-                          <span class="${exSolved ? 'chk-pass' : 'muted-xs'} tabular">${exSolved ? 'Solved' : `+${pairedEx.baseXp} XP`}</span>
-                        </div>
-                      ` : ''}
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </aside>
-
-            <article class="panel-card lesson-reader">
-              <div class="lesson-reader__meta">
-                <span class="diff-pill diff-pill--${activeLesson.difficulty.toLowerCase()}">${escapeHtml(activeLesson.difficulty)}</span>
-                <span class="muted-xs">${escapeHtml(activeLesson.module)} · ${escapeHtml(activeLesson.duration)}</span>
-                <span class="xp-amber-pill tabular">+${activeLesson.xp} XP</span>
+        ${tab === 'drill' ? `
+          <div class="drill-controls-bar">
+            <div class="drill-controls-left">
+              <div class="drill-select-wrap">
+                <label for="drill-topic-select" class="muted-xs">Тема:</label>
+                <select id="drill-topic-select">
+                  ${CQ.TOPICS.map((t) => {
+                    const p = CQ.getTopicProgress(state, t.id);
+                    return `<option value="${t.id}" ${session.mode === 'topic' && session.topicId === t.id ? 'selected' : ''}>${escapeHtml(t.name)} (${p.pct}%)</option>`;
+                  }).join('')}
+                </select>
               </div>
-              <h2>${escapeHtml(activeLesson.title)}</h2>
-              <p class="lesson-summary">${escapeHtml(activeLesson.summary)}</p>
 
-              <ul class="takeaway-list takeaway-list--compact">
-                ${activeLesson.keyTakeaways.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}
-              </ul>
+              <button class="filter-pill ${session.mode === 'random' ? 'is-active' : ''}" data-start-drill="random">
+                ${CQ.Icons.ui('refresh', 13)} Случаен избор
+              </button>
 
-              ${renderSplitSandbox({
-                sandboxKey: lessonKey,
-                code: lessonCode,
-                checks: activeLesson.sandbox.checks,
-                previewMode: lessonPreviewMode,
-                isCompleted: isLessonDone,
-                actionBtnId: '',
-                actionDataAttr: `data-complete-lesson="${activeLesson.id}"`,
-                actionLabel: isLessonDone ? 'Practice Paired Challenge' : `Complete Lesson (+${activeLesson.xp} XP)`,
-                title: `Try It Live · ${activeLesson.module}`
-              })}
-            </article>
-          </div>
-        ` : ''}
-
-        ${tab === 'challenges' ? `
-          <div class="challenges-toolbar">
-            <div class="fair-play-banner">
-              <span class="fair-play-banner__icon">${CQ.Icons.ui('shield', 16)}</span>
-              <div>
-                <strong>Anti-Spam Protected:</strong> 1st-try answers build your Combo Streak. Wrong guesses earn <strong>0 XP</strong> &amp; trigger an 8s hint cooldown after 2 misses.
-              </div>
+              <button class="filter-pill ${session.mode === 'mistakes' ? 'is-active' : ''}" data-start-drill="mistakes">
+                ${CQ.Icons.ui('alertCircle', 13)} Повтори грешки <span class="tabular">(${mistakeCount})</span>
+              </button>
             </div>
 
-            <div class="challenges-right-tools">
-              <div class="combo-pill ${combo >= 2 ? 'is-hot' : ''}" id="combo-streak-pill" title="Consecutive first-try correct answers">
-                ${CQ.Icons.ui('flame', 14)}
-                <span class="tabular">${combo > 0 ? `${combo}x First-Try Streak` : '0x Streak'}</span>
+            <div class="drill-controls-right">
+              <div class="diff-filter-pills" role="group" aria-label="Ниво на тежина">
+                <button class="filter-pill ${session.difficulty === 'adaptive' ? 'is-active' : ''}" data-drill-diff="adaptive" title="Автоматски приспособува тежина според знаењето">
+                  Адаптивно (${adaptiveDiffLabel})
+                </button>
+                <button class="filter-pill ${session.difficulty === 'easy' ? 'is-active' : ''}" data-drill-diff="easy">Лесно</button>
+                <button class="filter-pill ${session.difficulty === 'medium' ? 'is-active' : ''}" data-drill-diff="medium">Средно</button>
+                <button class="filter-pill ${session.difficulty === 'hard' ? 'is-active' : ''}" data-drill-diff="hard">Напредно</button>
               </div>
-              <div class="diff-filter-pills" role="group" aria-label="Filter challenges by difficulty">
-                ${['ALL', 'Easy', 'Medium', 'Hard'].map((d) => `
-                  <button class="filter-pill ${diffFilter === d ? 'is-active' : ''}" data-ex-diff="${d}">
-                    ${d === 'ALL' ? 'All' : d}
-                  </button>
-                `).join('')}
+
+              <div class="combo-pill ${combo >= 2 ? 'is-hot' : ''}" id="combo-streak-pill" title="Последователни точни одговори од прв обид">
+                ${CQ.Icons.ui('flame', 14)}
+                <span class="tabular">${combo}x Серија</span>
               </div>
             </div>
           </div>
 
           <div class="kbd-hint-bar">
             ${CQ.Icons.ui('keyboard', 14)}
-            <span>Shortcuts: Press <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>4</kbd> to choose an option on the highlighted challenge, <kbd>Enter</kbd> to submit, <kbd>↑</kbd>/<kbd>↓</kbd> to switch challenges.</span>
+            <span>Кратенки: <kbd>1</kbd>–<kbd>4</kbd> или <kbd>A</kbd>–<kbd>D</kbd> за избор · <kbd>Enter</kbd> за „Провери одговор“ / „Следно прашање“ · <kbd>H</kbd> за помош.</span>
           </div>
 
-          <section class="exercises-grid">
-            ${filteredExercises.map((ex) => {
-              const solved = state.solvedExercises[ex.id];
-              const fb = uiState.exerciseFeedback && uiState.exerciseFeedback[ex.id];
-              const att = state.exerciseAttempts[ex.id] || { wrongCount: 0, cooldownUntil: 0 };
-              const now = Date.now();
-              const cooldownSec = att.cooldownUntil && now < att.cooldownUntil
-                ? Math.ceil((att.cooldownUntil - now) / 1000)
-                : 0;
-              const isFocused = ex.id === focusedExId;
-              const stagedOpt = uiState.stagedOptions && uiState.stagedOptions[ex.id];
-
-              return `
-                <article class="panel-card exercise-card interactive-card ${solved ? 'is-solved' : ''} ${isFocused ? 'is-kbd-focused' : ''}" data-focus-ex="${ex.id}">
-                  <div class="exercise-card__head">
-                    <div class="exercise-card__badges">
-                      <span class="diff-pill diff-pill--${ex.difficulty.toLowerCase()}">${escapeHtml(ex.difficulty)}</span>
-                      <span class="muted-xs">${escapeHtml(ex.topic)}</span>
-                      ${isFocused ? '<span class="kbd-active-tag">Active</span>' : ''}
-                    </div>
-                    <span class="xp-amber-pill tabular">
-                      ${solved ? `${CQ.Icons.ui('check', 12)} Mastered` : `+${ex.baseXp} XP (+${ex.firstTryBonus})`}
-                    </span>
-                  </div>
-
-                  <h3>${escapeHtml(ex.title)}</h3>
-                  <p class="exercise-prompt">${escapeHtml(ex.prompt)}</p>
-
-                  <pre class="code-mini"><code>${CQ.highlightCode(ex.codeContext)}</code></pre>
-
-                  <div class="options-list">
-                    ${ex.options.map((opt, idx) => `
-                      <button
-                        class="option-btn ${solved && opt.id === ex.correctId ? 'is-correct' : ''} ${stagedOpt === opt.id ? 'is-staged' : ''}"
-                        data-submit-ex="${ex.id}"
-                        data-option-id="${opt.id}"
-                        ${cooldownSec > 0 ? 'disabled' : ''}
-                      >
-                        <span class="option-key tabular">${opt.id.toUpperCase()}</span>
-                        <code>${escapeHtml(opt.label)}</code>
-                        <span class="option-num-hint tabular">${idx + 1}</span>
-                      </button>
-                    `).join('')}
-                  </div>
-
-                  ${cooldownSec > 0 ? `
-                    <div class="ex-feedback ex-feedback--cooldown reveal-anim">
-                      <div class="ex-feedback__title">${CQ.Icons.ui('lock', 14)} <strong class="tabular">Reflection Cooldown (${cooldownSec}s)</strong></div>
-                      <p>Review the hint below instead of guessing.</p>
-                      <div class="hint-line"><strong>Hint:</strong> ${escapeHtml(ex.hint)}</div>
-                    </div>
-                  ` : fb ? `
-                    <div class="ex-feedback ex-feedback--${fb.kind} reveal-anim">
-                      <strong>${escapeHtml(fb.title)}</strong>
-                      <p>${escapeHtml(fb.detail)}</p>
-                      ${fb.hint ? `<div class="hint-line"><strong>Hint:</strong> ${escapeHtml(fb.hint)}</div>` : ''}
-                    </div>
-                  ` : ''}
-                </article>
-              `;
-            }).join('')}
-          </section>
-        ` : ''}
-
-        ${tab === 'projects' ? `
+          ${renderDrillQuestionCard()}
+        ` : `
           <section class="panel-card project-workbench">
             <div class="panel-card__head">
               <div>
                 <div class="eyebrow-row">
-                  <span class="diff-pill diff-pill--project">Practical Coding Project</span>
+                  <span class="diff-pill diff-pill--project">Практичен код-проект (HTML/CSS)</span>
                   <span class="xp-amber-pill tabular">+${project.xp} XP</span>
                 </div>
                 <h2>${escapeHtml(project.title)}</h2>
@@ -577,7 +638,7 @@
               <div class="project-switcher">
                 ${CQ.PROJECTS.map((p, i) => `
                   <button class="filter-pill ${p.id === project.id ? 'is-active' : ''}" data-select-project="${p.id}">
-                    Project ${i + 1}${state.completedProjects.includes(p.id) ? ` ${CQ.Icons.ui('check', 12)}` : ''}
+                    Проект ${i + 1}${state.completedProjects.includes(p.id) ? ` ${CQ.Icons.ui('check', 12)}` : ''}
                   </button>
                 `).join('')}
               </div>
@@ -591,23 +652,31 @@
               isCompleted: projDone,
               actionBtnId: 'btn-verify-project',
               actionDataAttr: `data-project-id="${project.id}"`,
-              actionLabel: projDone ? 'Re-Verify Project (Practice)' : `Ship Project & Claim +${project.xp} XP`,
-              title: `Project Editor · ${project.title}`
+              actionLabel: projDone ? 'Повторна проверка (Вежба)' : `Провери проект и земи +${project.xp} XP`,
+              title: `Код-едитор · ${project.title}`
             })}
           </section>
-        ` : ''}
+        `}
       </div>
     `;
   };
 
-  /* ======================== 3. PROFILE & BADGES (7-DAY HEATMAP + INTERACTIVE BADGES) ======================== */
+  /* ======================== 3. ПРОФИЛ & СТАТИСТИКА (БЛУМ + 9 ТЕМИ + 7-ДНЕВНА КАРТА + БЕЏЕВИ) ======================== */
   CQ.renderProfileView = function (state, uiState) {
     const overall = CQ.computeRankings(state.students, 'overall', 'ALL');
     const me = overall.find((s) => s.id === state.activeStudentId) || overall[0];
+    const topics = CQ.getAllTopicsProgress(state);
+    const bloomStats = CQ.getBloomStats(state);
+    const masteredTopicsCount = topics.filter((t) => t.pct === 100).length;
+    const solvedDrillsCount = Object.keys(state.solvedDrills || {}).length;
+    const totalDrillsCount = (CQ.DRILL_QUESTIONS || []).length;
+
     const ctx = {
       overallRank: me.rank,
-      isTop3Percent: me.isTop3Percent,
-      rankDelta: me.rankDelta
+      isTop3Percent: me.isOfficialTop3Percent,
+      rankDelta: me.rankDelta,
+      solvedDrillsCount,
+      masteredTopicsCount
     };
 
     const evaluated = CQ.ACHIEVEMENTS.map((a) => Object.assign({}, a, {
@@ -617,6 +686,7 @@
     const unlockedCount = evaluated.filter((a) => a.unlocked).length;
     const weeklyDiffSign = me.weeklyDelta >= 0 ? '+' : '';
     const expandedBadgeId = uiState && uiState.expandedBadgeId;
+    const adaptiveLabel = (CQ.DIFFICULTY_META[state.adaptiveDifficulty] || CQ.DIFFICULTY_META.medium).label;
 
     const activity7d = state.dailyActivity7d || [];
     const maxDayXp = Math.max(250, ...activity7d.map((d) => d.xp));
@@ -629,94 +699,104 @@
             ${CQ.Icons.avatar(me, 64)}
             <div>
               <div class="rank-tag-row">
-                <span class="rank-esports-tag tabular">RANK #${me.rank} · GRADE ${me.officialGrade}</span>
-                ${me.isOfficialTop3Percent ? `<span class="vanguard-inline">${CQ.Icons.vanguardDiamond(12)} TOP 3% VANGUARD</span>` : ''}
-                <span class="class-chip">Class ${escapeHtml(me.classId)}</span>
+                <span class="rank-esports-tag tabular">РАНГ #${me.rank} · ОЦЕНКА ${me.officialGrade}</span>
+                ${me.isOfficialTop3Percent ? `<span class="vanguard-inline">${CQ.Icons.vanguardDiamond(12)} ТОП 3% ПРИЗНАНИЕ</span>` : ''}
+                <span class="class-chip">Клас ${escapeHtml(me.classId)}</span>
               </div>
               <h1 class="page-title" style="margin-top:4px;">${escapeHtml(me.username)}</h1>
-              <p class="muted tabular">Lv. ${me.level} ${escapeHtml(me.levelTitle)} · ${me.totalXp.toLocaleString()} Total XP · ${me.accuracy}% Accuracy · ${me.streak}-day streak</p>
+              <p class="muted tabular">Ниво ${me.level} · ${escapeHtml(me.levelTitle)} · ${me.totalXp.toLocaleString()} XP · ${me.accuracy}% точност</p>
             </div>
           </div>
 
           <div class="esports-profile-card__right">
             <div class="profile-mini-stat">
-              <span class="muted-xs">Weekly Progress</span>
-              <strong class="tabular">${me.weeklyXp} XP <em class="${me.weeklyDelta >= 0 ? 'pos' : 'neg'}">(${weeklyDiffSign}${me.weeklyDelta} vs last wk)</em></strong>
+              <span class="muted-xs">Неделен напредок</span>
+              <strong class="tabular">${me.weeklyXp} XP <em class="${me.weeklyDelta >= 0 ? 'pos' : 'neg'}">(${weeklyDiffSign}${me.weeklyDelta})</em></strong>
             </div>
             <div class="profile-mini-stat">
-              <span class="muted-xs">Badges Unlocked</span>
+              <span class="muted-xs">Освоени награди</span>
               <strong class="tabular">${unlockedCount} / ${evaluated.length}</strong>
             </div>
             <div class="profile-mini-stat">
-              <span class="muted-xs">Next Level (${me.levelProgressPct}%)</span>
+              <span class="muted-xs">Следно ниво (${me.levelProgressPct}%)</span>
               <div class="mini-track" style="margin-top:6px;"><div class="mini-fill" style="width:${me.levelProgressPct}%"></div></div>
             </div>
           </div>
         </section>
 
-        <!-- 7-Day Activity Heatmap / Streak Visualizer -->
-        <section class="panel-card heatmap-card" aria-label="7-Day Coding Activity Streak">
-          <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('flame', 16)} 7-Day Activity Heatmap &amp; Streak</h3>
-            <div class="heatmap-summary tabular">
-              <span><strong>${me.streak}-day</strong> active streak</span>
-              <span class="grading-strip__sep" aria-hidden="true"></span>
-              <span><strong>${total7dXp.toLocaleString()} XP</strong> last 7 days</span>
-            </div>
+        <!-- Статистика за успешноста -->
+        <section class="status-strip" style="margin-bottom:16px;" aria-label="Статистика за успешноста">
+          <div class="status-strip__cell">
+            <span class="status-strip__label">Точност на одговори</span>
+            <div class="status-strip__val tabular"><strong>${me.accuracy}%</strong><span class="muted-xs">прецизност</span></div>
           </div>
+          <div class="status-strip__cell">
+            <span class="status-strip__label">Совладани задачи</span>
+            <div class="status-strip__val tabular"><strong>${solvedDrillsCount}/${totalDrillsCount}</strong><span class="muted-xs">${Math.round((solvedDrillsCount / Math.max(1, totalDrillsCount)) * 100)}%</span></div>
+          </div>
+          <div class="status-strip__cell">
+            <span class="status-strip__label">Поправени грешки</span>
+            <div class="status-strip__val tabular"><strong>${state.mistakesFixedCount || 0}</strong><span class="muted-xs">${(state.drillMistakes || []).length} активни</span></div>
+          </div>
+          <div class="status-strip__cell">
+            <span class="status-strip__label">Адаптивна тежина</span>
+            <div class="status-strip__val"><strong>${adaptiveLabel}</strong><span class="muted-xs">автоматски</span></div>
+          </div>
+        </section>
 
-          <div class="heatmap-grid">
-            ${activity7d.map((day, idx) => {
-              const ratio = day.xp / maxDayXp;
-              const lvl = day.xp <= 0 ? 0 : ratio < 0.35 ? 1 : ratio < 0.65 ? 2 : ratio < 0.88 ? 3 : 4;
-              const barH = Math.max(16, Math.round(ratio * 100));
-              const isToday = idx === activity7d.length - 1;
-              return `
-                <div class="heatmap-day ${isToday ? 'is-today' : ''}" title="${escapeHtml(day.label)} (${escapeHtml(day.dateStr)}): +${day.xp} XP · ${day.actions} completed activities">
-                  <div class="heatmap-bar-wrap">
-                    <div class="heatmap-bar heatmap-lvl-${lvl}" style="height:${barH}%"></div>
+        <!-- Педагошки цели според Блумовата таксономија + 7-дневна активност -->
+        <section class="dashboard-pair" style="margin-bottom:16px;">
+          <div class="panel-card">
+            <div class="panel-card__head">
+              <h3>${CQ.Icons.ui('target', 16)} Блумова таксономија (6 нивоа)</h3>
+              <span class="muted-xs">Когнитивен напредок</span>
+            </div>
+            <div class="bloom-list">
+              ${bloomStats.map((b) => `
+                <div class="bloom-row">
+                  <div class="bloom-row__top">
+                    <div>
+                      <strong>${escapeHtml(b.label)}</strong>
+                      <span class="muted-xs"> — ${escapeHtml(b.activity)}</span>
+                    </div>
+                    <span class="tabular"><strong>${b.pct}%</strong> <span class="muted-xs">(${b.solved}/${b.total})</span></span>
                   </div>
-                  <div class="heatmap-tile heatmap-lvl-${lvl} tabular">+${day.xp}</div>
-                  <span class="heatmap-label">${escapeHtml(day.label)}</span>
-                  <span class="heatmap-sub tabular">${day.actions} acts</span>
+                  <div class="mini-track"><div class="mini-fill ${b.pct >= 75 ? 'mini-fill--emerald' : ''}" style="width:${b.pct}%"></div></div>
                 </div>
-              `;
-            }).join('')}
-          </div>
-        </section>
-
-        <section class="special-awards-showcase">
-          <div class="award-banner award-banner--gold ${me.rank === 1 ? 'is-unlocked' : ''}">
-            <div class="award-banner__icon">${CQ.Icons.trophy('gold', 22)}</div>
-            <div>
-              <span class="grade-pill grade-pill--10 tabular">GRADE 10 · 1ST PLACE</span>
-              <h3>Gold Trophy Champion</h3>
-              <p>${me.rank === 1 ? 'Unlocked — you hold #1 overall.' : 'Reach Rank #1 to claim Grade 10 and the Gold Trophy.'}</p>
+              `).join('')}
             </div>
           </div>
 
-          <div class="award-banner award-banner--honor ${me.rank <= 5 ? 'is-unlocked' : ''}">
-            <div class="award-banner__icon">${CQ.Icons.specialBadge(4, 22)}</div>
-            <div>
-              <span class="grade-pill grade-pill--9 tabular">GRADE 9 · TOP 2–5</span>
-              <h3>Top 5 Honor Roll</h3>
-              <p>${me.rank <= 5 ? 'Unlocked — Top 5 rank secures Grade 9.' : 'Finish inside Ranks #2–#5 for Grade 9 & Honor Badges.'}</p>
+          <div class="panel-card">
+            <div class="panel-card__head">
+              <h3>${CQ.Icons.ui('flame', 16)} 7-дневна активност</h3>
+              <span class="muted-xs tabular"><strong>${total7dXp.toLocaleString()} XP</strong> последни 7 дена</span>
             </div>
-          </div>
-
-          <div class="award-banner award-banner--vanguard ${me.isOfficialTop3Percent ? 'is-unlocked' : ''}">
-            <div class="award-banner__icon">${CQ.Icons.vanguardDiamond(20)}</div>
-            <div>
-              <span class="vanguard-inline">TOP 3% VANGUARD</span>
-              <h3>Bonus Recognition Award</h3>
-              <p class="tabular">${me.isOfficialTop3Percent ? 'Unlocked — +250 Bonus XP & Vanguard Distinction.' : `Cross the Top 3% line (Ranks #1–#${me.top3PercentCutoff} of ${overall.length}).`}</p>
+            <div class="heatmap-grid">
+              ${activity7d.map((day, idx) => {
+                const ratio = day.xp / maxDayXp;
+                const lvl = day.xp <= 0 ? 0 : ratio < 0.35 ? 1 : ratio < 0.65 ? 2 : ratio < 0.88 ? 3 : 4;
+                const barH = Math.max(16, Math.round(ratio * 100));
+                const isToday = idx === activity7d.length - 1;
+                return `
+                  <div class="heatmap-day ${isToday ? 'is-today' : ''}" title="${escapeHtml(day.label)} (${escapeHtml(day.dateStr)}): +${day.xp} XP · ${day.actions} активности">
+                    <div class="heatmap-bar-wrap">
+                      <div class="heatmap-bar heatmap-lvl-${lvl}" style="height:${barH}%"></div>
+                    </div>
+                    <div class="heatmap-tile heatmap-lvl-${lvl} tabular">+${day.xp}</div>
+                    <span class="heatmap-label">${escapeHtml(day.label)}</span>
+                    <span class="heatmap-sub tabular">${day.actions} зад.</span>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         </section>
 
+        <!-- Интерактивни достигнувања (Беџеви) -->
         <div class="section-inline-head">
-          <h3>Interactive Badge Showcase</h3>
-          <span class="muted-xs">Click any badge to inspect unlock requirements &amp; live progress</span>
+          <h3>Достигнувања и награди (Achievements)</h3>
+          <span class="muted-xs">Кликни на награда за детали и напредок</span>
         </div>
 
         <section class="achievements-grid">
@@ -732,7 +812,7 @@
               >
                 <div class="ach-card__top">
                   <span class="ach-icon">${CQ.Icons.ui(ach.icon, 18)}</span>
-                  <span class="rarity-pill rarity--${ach.rarity.toLowerCase()}">${escapeHtml(ach.rarity)}</span>
+                  <span class="rarity-pill rarity--${ach.rarity === 'Легендарно' ? 'legendary' : ach.rarity === 'Епско' ? 'epic' : 'common'}">${escapeHtml(ach.rarity)}</span>
                 </div>
                 <h3>${escapeHtml(ach.name)}</h3>
                 <p class="muted">${escapeHtml(ach.desc)}</p>
@@ -743,12 +823,12 @@
                     <strong>${ach.prog.pct}%</strong>
                   </div>
                   <div class="mini-track"><div class="mini-fill ${ach.unlocked ? 'mini-fill--emerald' : ''}" style="width:${ach.prog.pct}%"></div></div>
-                  <p class="ach-req-note">Requirement: ${escapeHtml(ach.prog.req)}</p>
+                  <p class="ach-req-note">Услов: ${escapeHtml(ach.prog.req)}</p>
                 </div>
 
                 <div class="ach-card__foot tabular">
                   <span class="xp-amber-pill">+${ach.xpReward} XP</span>
-                  <span class="ach-status">${ach.unlocked ? `${CQ.Icons.ui('check', 13)} Unlocked` : `${ach.prog.pct}%`}</span>
+                  <span class="ach-status">${ach.unlocked ? `${CQ.Icons.ui('check', 13)} Отклучено` : `${ach.prog.pct}%`}</span>
                 </div>
               </article>
             `;
@@ -757,8 +837,8 @@
 
         <section class="panel-card" style="margin-top:16px;">
           <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('bolt', 16)} Recent XP Activity</h3>
-            <span class="muted-xs">Live log synced with your Leaderboard score</span>
+            <h3>${CQ.Icons.ui('bolt', 16)} Последна активност</h3>
+            <span class="muted-xs">Синхронизирано во живо со ранг-листата</span>
           </div>
           <div class="activity-feed">
             ${state.activityLog.slice(0, 6).map((item) => `
