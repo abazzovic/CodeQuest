@@ -1,6 +1,7 @@
 /**
- * CodeQuest — Competitive Leaderboard & Grading System View Renderer
- * Editorial, high-craft SaaS layout inspired by Linear, Vercel, Raycast, and GitHub.
+ * CodeQuest — Competitive Leaderboard & Grading System View
+ * Features: Rival Alert Banner, Sleek Esports Top 3 Podium + 4th/5th Honor Badges,
+ * Visible Grading Rules, In-Table Top 3% Vanguard & Grade 9 Cutoff Lines, Class League & Hall of Fame.
  */
 (function (global) {
   'use strict';
@@ -15,6 +16,70 @@
       .replace(/"/g, '&quot;');
   }
 
+  function renderRivalAlert(insights) {
+    if (!insights) return '';
+    const { me, above, xpToNextRank, quickTip } = insights;
+
+    if (!above) {
+      return `
+        <section class="rival-alert rival-alert--champion" aria-label="Champion Status">
+          <div class="rival-alert__left">
+            <span class="rival-alert__icon">${CQ.Icons.trophy('gold', 18)}</span>
+            <p class="tabular">
+              <strong>You hold Rank #1 (Grade 10).</strong>
+              Keep your ${me.accuracy}% accuracy and ${me.streak}-day streak strong to defend the Gold Trophy.
+            </p>
+          </div>
+          <button class="btn btn--sm btn--subtle" data-open-learn-tab="challenges">Keep Practicing</button>
+        </section>
+      `;
+    }
+
+    return `
+      <section class="rival-alert" aria-label="Rival Alert">
+        <div class="rival-alert__left">
+          <span class="rival-alert__icon">${CQ.Icons.ui('target', 16)}</span>
+          <p class="tabular">
+            <strong>Rival Alert:</strong> You are only <strong>${xpToNextRank.toLocaleString()} XP</strong> behind
+            <strong>${escapeHtml(above.username)}</strong> for <strong>Rank #${above.rank}</strong> — ${escapeHtml(quickTip)}
+          </p>
+        </div>
+        <button class="btn btn--sm btn--primary" data-open-learn-tab="challenges">
+          ${CQ.Icons.ui('code', 14)} Overtake Now
+        </button>
+      </section>
+    `;
+  }
+
+  function renderGradingStrip(totalStudents) {
+    const top3Count = Math.max(1, Math.ceil(totalStudents * 0.03));
+    return `
+      <section class="grading-strip" aria-label="Grading Rules Summary">
+        <div class="grading-strip__items tabular">
+          <span class="grading-strip__item">
+            ${CQ.Icons.trophy('gold', 14)}
+            <strong>#1</strong> = Grade 10
+          </span>
+          <span class="grading-strip__sep" aria-hidden="true"></span>
+          <span class="grading-strip__item">
+            ${CQ.Icons.trophy('silver', 14)}
+            <strong>#2–#5</strong> = Grade 9
+          </span>
+          <span class="grading-strip__sep" aria-hidden="true"></span>
+          <span class="grading-strip__item">
+            ${CQ.Icons.vanguardDiamond(14)}
+            <strong>Top 3% (#1–#${top3Count})</strong> = Vanguard Bonus (+250 XP)
+          </span>
+          <span class="grading-strip__sep" aria-hidden="true"></span>
+          <span class="grading-strip__item muted-xs">
+            ${CQ.Icons.ui('shield', 13)} Auto-ranked by XP &amp; accuracy · 0 XP for guessing
+          </span>
+        </div>
+        <button class="link-btn" data-lb-tab="rules">Full Rules ${CQ.Icons.ui('arrowRight', 12)}</button>
+      </section>
+    `;
+  }
+
   function renderTopFiveShowcase(ranked, mode) {
     const top5 = ranked.slice(0, 5);
     if (top5.length === 0) return '';
@@ -26,18 +91,16 @@
     const fifth = top5[4];
     const xpLabel = mode === 'weekly' ? 'Weekly XP' : 'Total XP';
 
-    function podiumCard(stu, placeClass, metal, rankNum, placeLabel) {
+    function podiumCard(stu, placeClass, metal, rankNum) {
       if (!stu) return '';
       const isMe = stu.id === CQ.App.state.activeStudentId;
       return `
         <article class="podium-card podium-card--${placeClass} ${isMe ? 'is-me' : ''}">
           <div class="podium-card__top">
-            <div class="podium-card__rank-group">
-              ${CQ.Icons.trophy(metal, 18)}
-              <span class="podium-rank-num tabular">#${rankNum}</span>
-              <span class="podium-rank-label">${placeLabel}</span>
-            </div>
-            <span class="grade-pill grade-pill--${stu.grade} tabular">Grade ${stu.grade}</span>
+            <span class="rank-esports-tag rank-esports-tag--${placeClass} tabular">
+              ${CQ.Icons.trophy(metal, 14)} RANK #${rankNum} · GRADE ${stu.grade}
+            </span>
+            ${stu.isTop3Percent ? `<span class="vanguard-inline" title="Top 3% Special Recognition &amp; Bonus Award">${CQ.Icons.vanguardDiamond(12)} TOP 3%</span>` : ''}
           </div>
 
           <div class="podium-card__identity">
@@ -45,33 +108,21 @@
             <div class="podium-card__identity-text">
               <div class="podium-card__name-row">
                 <h3 class="podium-card__name">${escapeHtml(stu.username)}</h3>
-                ${isMe ? '<span class="you-pill">You</span>' : ''}
+                ${isMe ? '<span class="you-pill">YOU</span>' : ''}
               </div>
               <p class="podium-card__meta">Class ${escapeHtml(stu.classId)} · Lv. ${stu.level} ${escapeHtml(stu.levelTitle)}</p>
             </div>
           </div>
 
-          <div class="podium-card__metric-row">
-            <div class="podium-card__xp">
-              <strong class="tabular">${stu.metricXp.toLocaleString()}</strong>
-              <span>${xpLabel}</span>
-            </div>
-            ${stu.isTop3Percent ? `<span class="vanguard-inline" title="Top 3% Special Recognition &amp; Bonus Award">${CQ.Icons.vanguardDiamond(13)} Top 3%</span>` : ''}
+          <div class="podium-card__xp tabular">
+            <strong>${stu.metricXp.toLocaleString()}</strong>
+            <span>${xpLabel}</span>
           </div>
 
-          <div class="podium-card__stats">
-            <div>
-              <span>Lessons</span>
-              <strong class="tabular">${stu.lessonsCompleted}/${stu.totalLessons}</strong>
-            </div>
-            <div>
-              <span>Accuracy</span>
-              <strong class="tabular">${stu.accuracy}%</strong>
-            </div>
-            <div>
-              <span>Streak</span>
-              <strong class="tabular">${stu.streak}d</strong>
-            </div>
+          <div class="podium-card__stats tabular">
+            <div><span>Lessons</span><strong>${stu.lessonsCompleted}/${stu.totalLessons}</strong></div>
+            <div><span>Accuracy</span><strong>${stu.accuracy}%</strong></div>
+            <div><span>Streak</span><strong>${stu.streak}d</strong></div>
           </div>
         </article>
       `;
@@ -87,17 +138,16 @@
           <div class="elite-card__info">
             <div class="elite-card__title-row">
               <strong>${escapeHtml(stu.username)}</strong>
-              ${isMe ? '<span class="you-pill">You</span>' : ''}
+              ${isMe ? '<span class="you-pill">YOU</span>' : ''}
               <span class="special-tag">${badgeTitle}</span>
-              <span class="grade-pill grade-pill--${stu.grade} tabular">Grade ${stu.grade}</span>
-              ${stu.isTop3Percent ? `<span class="vanguard-inline">${CQ.Icons.vanguardDiamond(12)} Top 3%</span>` : ''}
+              <span class="grade-pill grade-pill--${stu.grade} tabular">GRADE ${stu.grade}</span>
             </div>
             <div class="elite-card__sub tabular">
-              Class ${escapeHtml(stu.classId)} · Lv. ${stu.level} ${escapeHtml(stu.levelTitle)} · ${stu.lessonsCompleted}/${stu.totalLessons} lessons · ${stu.accuracy}% accuracy
+              Class ${escapeHtml(stu.classId)} · Lv. ${stu.level} · ${stu.lessonsCompleted}/${stu.totalLessons} lessons · ${stu.accuracy}% accuracy
             </div>
           </div>
-          <div class="elite-card__xp">
-            <strong class="tabular">${stu.metricXp.toLocaleString()} XP</strong>
+          <div class="elite-card__xp tabular">
+            <strong>${stu.metricXp.toLocaleString()} XP</strong>
             <span>${xpLabel}</span>
           </div>
         </article>
@@ -106,203 +156,18 @@
 
     return `
       <section class="top5-section" aria-label="Top 5 Ranked Students">
-        <div class="section-header-row">
-          <div>
-            <h2>Top 5 Standings</h2>
-            <p class="muted">1st earns Grade 10 with Gold Trophy · 2nd–5th earn Grade 9 with Silver, Bronze, or Honor Crest badges.</p>
-          </div>
-          <div class="top3-cutoff-pill tabular">
-            ${CQ.Icons.vanguardDiamond(14)}
-            <span>Top 3% Bonus Cutoff: <strong>#1–#${first.top3PercentCutoff}</strong> of ${ranked.length}</span>
-          </div>
-        </div>
-
         <div class="podium-grid">
-          ${podiumCard(first, 'first', 'gold', 1, 'Gold')}
-          ${podiumCard(second, 'second', 'silver', 2, 'Silver')}
-          ${podiumCard(third, 'third', 'bronze', 3, 'Bronze')}
+          ${podiumCard(first, 'first', 'gold', 1)}
+          ${podiumCard(second, 'second', 'silver', 2)}
+          ${podiumCard(third, 'third', 'bronze', 3)}
         </div>
 
         ${(fourth || fifth) ? `
           <div class="elite-grid">
-            ${eliteCard(fourth, 4, 'Elite Crest')}
-            ${eliteCard(fifth, 5, 'Honor Crest')}
+            ${eliteCard(fourth, 4, 'RANK #4 · ELITE CREST')}
+            ${eliteCard(fifth, 5, 'RANK #5 · HONOR CREST')}
           </div>
         ` : ''}
-      </section>
-    `;
-  }
-
-  function renderPersonalMotivationPanel(insights) {
-    if (!insights) return '';
-    const { me, above, xpToNextRank, xpToTop5, xpToFirst, xpToTop3Pct, nextRankProgressPct, quickTip, encouragement } = insights;
-    const streakInfo = CQ.getStreakMultiplier(me.streak);
-
-    const rankDeltaText = me.rankDelta > 0
-      ? `<span class="delta delta--up tabular">${CQ.Icons.ui('arrowUp', 13)} +${me.rankDelta} ${me.rankDelta === 1 ? 'spot' : 'spots'} vs last week</span>`
-      : me.rankDelta < 0
-        ? `<span class="delta delta--neutral tabular">${CQ.Icons.ui('arrowDown', 13)} ${Math.abs(me.rankDelta)} spots vs last week</span>`
-        : `<span class="delta delta--steady">${CQ.Icons.ui('minus', 13)} Steady vs last week</span>`;
-
-    const weeklyDiffSign = me.weeklyDelta >= 0 ? '+' : '';
-    const prevBarPct = Math.min(100, Math.round((me.prevWeeklyXp / Math.max(me.weeklyXp, me.prevWeeklyXp, 1)) * 100));
-    const currBarPct = Math.min(100, Math.round((me.weeklyXp / Math.max(me.weeklyXp, me.prevWeeklyXp, 1)) * 100));
-
-    return `
-      <section class="personal-hero" aria-label="Personal Ranking and Motivation">
-        <div class="personal-hero__left">
-          <div class="personal-identity">
-            <div class="personal-avatar-ring">
-              ${CQ.Icons.avatar(me, 48)}
-              <span class="personal-rank-float tabular">#${me.rank}</span>
-            </div>
-            <div>
-              <div class="personal-name-row">
-                <h2>${escapeHtml(me.username)}</h2>
-                <span class="class-chip">Class ${escapeHtml(me.classId)}</span>
-                <span class="grade-pill grade-pill--${me.grade} tabular">Grade ${me.grade}</span>
-                ${me.isTop3Percent ? `<span class="vanguard-inline">${CQ.Icons.vanguardDiamond(13)} Top 3% Award</span>` : ''}
-              </div>
-              <p class="personal-level-line tabular">
-                Lv. ${me.level} ${escapeHtml(me.levelTitle)} · ${me.totalXp.toLocaleString()} XP · ${me.accuracy}% accuracy ·
-                <span class="inline-meta-icon">${CQ.Icons.ui('flame', 13)} ${me.streak}d streak (${streakInfo.label})</span>
-              </p>
-            </div>
-          </div>
-
-          <div class="encouragement-box">
-            <span class="encouragement-box__icon">${CQ.Icons.ui('trending', 15)}</span>
-            <p>${escapeHtml(encouragement)}</p>
-          </div>
-
-          <div class="milestone-chips">
-            ${above ? `
-              <div class="milestone-chip">
-                <span class="milestone-chip__label">Next Rank (#${above.rank})</span>
-                <strong class="tabular">+${xpToNextRank.toLocaleString()} XP</strong>
-              </div>
-            ` : `
-              <div class="milestone-chip milestone-chip--gold">
-                <span class="milestone-chip__label">Standing</span>
-                <strong>#1 · Grade 10</strong>
-              </div>
-            `}
-            ${xpToTop5 > 0 ? `
-              <div class="milestone-chip">
-                <span class="milestone-chip__label">To Top 5 (Grade 9)</span>
-                <strong class="tabular">+${xpToTop5.toLocaleString()} XP</strong>
-              </div>
-            ` : `
-              <div class="milestone-chip milestone-chip--success">
-                <span class="milestone-chip__label">Top 5 Honors</span>
-                <strong>Unlocked (Grade ${me.grade})</strong>
-              </div>
-            `}
-            ${xpToTop3Pct > 0 ? `
-              <div class="milestone-chip">
-                <span class="milestone-chip__label">To Top 3% Bonus</span>
-                <strong class="tabular">+${xpToTop3Pct.toLocaleString()} XP</strong>
-              </div>
-            ` : `
-              <div class="milestone-chip milestone-chip--vanguard">
-                <span class="milestone-chip__label">Top 3% Vanguard</span>
-                <strong>Unlocked</strong>
-              </div>
-            `}
-            ${xpToFirst > 0 ? `
-              <div class="milestone-chip">
-                <span class="milestone-chip__label">To #1 (Grade 10)</span>
-                <strong class="tabular">+${xpToFirst.toLocaleString()} XP</strong>
-              </div>
-            ` : ''}
-          </div>
-        </div>
-
-        <div class="personal-hero__right">
-          <div class="next-rank-card">
-            <div class="next-rank-card__head">
-              <span>${above ? `Progress to #${above.rank} (${escapeHtml(above.username)})` : 'Defending #1 Overall'}</span>
-              <strong class="tabular">${above ? `${xpToNextRank.toLocaleString()} XP needed` : 'Leading'}</strong>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="width:${nextRankProgressPct}%"></div>
-            </div>
-            <p class="next-rank-card__tip">${escapeHtml(quickTip)}</p>
-          </div>
-
-          <div class="weekly-growth-card">
-            <div class="weekly-growth-card__head">
-              <span>Weekly Improvement</span>
-              ${rankDeltaText}
-            </div>
-            <div class="growth-bars">
-              <div class="growth-bar-row">
-                <span class="muted-xs">Last week</span>
-                <div class="mini-track"><div class="mini-fill mini-fill--muted" style="width:${prevBarPct}%"></div></div>
-                <strong class="tabular">${me.prevWeeklyXp} XP</strong>
-              </div>
-              <div class="growth-bar-row">
-                <span class="muted-xs">This week</span>
-                <div class="mini-track"><div class="mini-fill mini-fill--emerald" style="width:${currBarPct}%"></div></div>
-                <strong class="tabular">${me.weeklyXp} XP <em class="${me.weeklyDelta >= 0 ? 'pos' : 'neg'}">(${weeklyDiffSign}${me.weeklyDelta})</em></strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="personal-actions">
-            <button class="btn btn--primary" data-nav="exercises">${CQ.Icons.ui('code', 15)} Solve Exercises</button>
-            <button class="btn btn--subtle" data-nav="lessons">${CQ.Icons.ui('book', 15)} Complete Lesson (+80 XP)</button>
-          </div>
-        </div>
-      </section>
-    `;
-  }
-
-  function renderGradingRulesBanner(totalStudents) {
-    const top3Count = Math.max(1, Math.ceil(totalStudents * 0.03));
-    return `
-      <section class="grading-rules-panel" aria-label="Grading System Rules">
-        <div class="grading-rules-panel__head">
-          <div>
-            <h3>Grading &amp; Recognition Policy</h3>
-            <p class="muted">Rankings update automatically from earned XP, exercise accuracy, and completed HTML/CSS lessons.</p>
-          </div>
-          <button class="btn btn--sm btn--subtle" data-lb-tab="rules">XP &amp; Fair-Play Policy</button>
-        </div>
-
-        <div class="grading-cards">
-          <div class="grade-rule-card grade-rule-card--gold">
-            <div class="grade-rule-card__top">
-              <span class="grade-rule-card__label">${CQ.Icons.trophy('gold', 16)} 1st Place</span>
-              <span class="grade-pill grade-pill--10 tabular">Grade 10</span>
-            </div>
-            <p>Gold Trophy and Grade 10 awarded to the #1 overall ranked student.</p>
-          </div>
-
-          <div class="grade-rule-card grade-rule-card--silver">
-            <div class="grade-rule-card__top">
-              <span class="grade-rule-card__label">${CQ.Icons.trophy('silver', 16)} 2nd – 5th Place</span>
-              <span class="grade-pill grade-pill--9 tabular">Grade 9</span>
-            </div>
-            <p>Silver (#2), Bronze (#3), and Honor Crest badges (#4–#5) earn Grade 9.</p>
-          </div>
-
-          <div class="grade-rule-card grade-rule-card--vanguard">
-            <div class="grade-rule-card__top">
-              <span class="grade-rule-card__label">${CQ.Icons.vanguardDiamond(15)} Top 3% Students</span>
-              <span class="vanguard-inline">Bonus Award</span>
-            </div>
-            <p class="tabular">Currently Ranks #1–#${top3Count} (of ${totalStudents}) earn Vanguard Distinction &amp; +250 Bonus XP.</p>
-          </div>
-
-          <div class="grade-rule-card">
-            <div class="grade-rule-card__top">
-              <span class="grade-rule-card__label">${CQ.Icons.ui('shield', 15)} Mastery Standing</span>
-              <span class="grade-pill grade-pill--8 tabular">Grades 6–8</span>
-            </div>
-            <p>Ranks 6+ earn grades from real accuracy &amp; lesson mastery. Random guesses earn 0 XP.</p>
-          </div>
-        </div>
       </section>
     `;
   }
@@ -318,8 +183,8 @@
     const displayRows = showAll ? filtered : filtered.slice(0, 15);
     const meInDisplay = displayRows.some((s) => s.id === activeId);
     const meFull = filtered.find((s) => s.id === activeId);
-
     const xpHeader = uiState.lbTab === 'weekly' ? 'Weekly XP' : 'Total XP';
+    const top3Cutoff = ranked[0] ? ranked[0].top3PercentCutoff : 3;
 
     function buildRow(stu, extraClass) {
       const isMe = stu.id === activeId;
@@ -329,12 +194,10 @@
         ? `<span class="trend trend--up tabular" title="Up ${stu.rankDelta} spots since last week">${CQ.Icons.ui('arrowUp', 12)}${stu.rankDelta}</span>`
         : stu.rankDelta < 0
           ? `<span class="trend trend--down tabular" title="Down ${Math.abs(stu.rankDelta)} spots since last week">${CQ.Icons.ui('arrowDown', 12)}${Math.abs(stu.rankDelta)}</span>`
-          : `<span class="trend trend--flat" title="No rank change">${CQ.Icons.ui('minus', 11)}</span>`;
+          : `<span class="trend trend--flat" title="Steady">${CQ.Icons.ui('minus', 11)}</span>`;
 
-      const rowTierClass = stu.rank <= 5 ? `row-rank-${stu.rank}` : '';
-
-      return `
-        <tr class="lb-row ${rowTierClass} ${isMe ? 'lb-row--me' : ''} ${extraClass || ''}" data-student-id="${stu.id}">
+      let html = `
+        <tr class="lb-row ${isMe ? 'lb-row--me' : ''} ${extraClass || ''}" data-student-id="${stu.id}">
           <td class="col-pos">
             <div class="pos-cell tabular">
               <span class="pos-indicator">${CQ.Icons.rankIndicator(stu.rank, 18)}</span>
@@ -348,10 +211,10 @@
               <div class="student-cell__body">
                 <div class="student-cell__name">
                   <strong>${escapeHtml(stu.username)}</strong>
-                  ${isMe ? '<span class="you-pill">You</span>' : ''}
+                  ${isMe ? '<span class="you-pill">YOU</span>' : ''}
                   ${stu.rank === 4 ? '<span class="special-tag">Elite Crest</span>' : ''}
                   ${stu.rank === 5 ? '<span class="special-tag">Honor Crest</span>' : ''}
-                  ${stu.isTop3Percent ? `<span class="vanguard-inline" title="Top 3% Special Recognition">${CQ.Icons.vanguardDiamond(12)} Top 3%</span>` : ''}
+                  ${stu.isTop3Percent ? `<span class="vanguard-inline" title="Top 3% Vanguard Bonus Award">${CQ.Icons.vanguardDiamond(11)} TOP 3%</span>` : ''}
                 </div>
                 <div class="student-cell__sub tabular">Class ${escapeHtml(stu.classId)} · ${stu.streak}d streak</div>
               </div>
@@ -385,13 +248,41 @@
           </td>
         </tr>
       `;
+
+      // Render clear visual cutoff lines directly inside the unfiltered standings table
+      if (!query && !extraClass) {
+        if (stu.rank === top3Cutoff) {
+          html += `
+            <tr class="cutoff-row cutoff-row--vanguard" aria-label="Top 3% Vanguard Cutoff">
+              <td colspan="7">
+                <div class="cutoff-line">
+                  <span>${CQ.Icons.vanguardDiamond(13)} TOP 3% VANGUARD BONUS CUTOFF — RANKS #1–#${top3Cutoff} OF ${ranked.length}</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+        if (stu.rank === 5 && ranked.length > 5) {
+          html += `
+            <tr class="cutoff-row cutoff-row--grade9" aria-label="Top 5 Grade 9 Cutoff">
+              <td colspan="7">
+                <div class="cutoff-line">
+                  <span>${CQ.Icons.ui('award', 13)} TOP 5 · GRADE 9 PROMOTION LINE — CROSS ABOVE THIS LINE FOR GRADE 9</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        }
+      }
+
+      return html;
     }
 
     return `
       <section class="lb-table-card" aria-label="Student Rankings Table">
         <div class="lb-table-toolbar">
           <div class="lb-table-toolbar__left">
-            <h3>Standings <span class="count-pill tabular">${filtered.length}</span></h3>
+            <h3>All Standings <span class="count-pill tabular">${filtered.length}</span></h3>
             ${uiState.lbTab === 'class' ? `
               <div class="class-filter-pills" role="group" aria-label="Filter by Class">
                 ${CQ.CLASSES.map((c) => `
@@ -405,7 +296,7 @@
           <div class="lb-table-toolbar__right">
             <label class="search-box">
               ${CQ.Icons.ui('search', 14)}
-              <input type="search" id="lb-search-input" placeholder="Filter by student or class..." value="${escapeHtml(uiState.search || '')}" />
+              <input type="search" id="lb-search-input" placeholder="Search student or class..." value="${escapeHtml(uiState.search || '')}" />
             </label>
             <button class="btn btn--sm btn--subtle" id="btn-jump-me">Find My Rank</button>
           </div>
@@ -453,11 +344,9 @@
 
     return `
       <section class="class-league-card" aria-label="Class vs Class Competition">
-        <div class="section-header-row">
-          <div>
-            <h3>Class League Standings</h3>
-            <p class="muted">Compare average weekly XP and exercise accuracy across classes.</p>
-          </div>
+        <div class="panel-card__head">
+          <h3>${CQ.Icons.ui('users', 16)} Class League Standings</h3>
+          <span class="muted-xs">Click any class to inspect its roster</span>
         </div>
         <div class="class-league-grid">
           ${standings.map((cls, idx) => `
@@ -473,7 +362,6 @@
                 <span>Avg Weekly: <strong>${cls.avgWeeklyXp} XP</strong></span>
                 <span>Accuracy: <strong>${cls.avgAccuracy}%</strong></span>
               </div>
-              ${cls.leader ? `<div class="class-league-item__leader tabular">Leader: <strong>${escapeHtml(cls.leader.username)}</strong> (${cls.leader.totalXp.toLocaleString()} XP)</div>` : ''}
             </div>
           `).join('')}
         </div>
@@ -492,18 +380,18 @@
         <div class="panel-card">
           <div class="panel-card__head">
             <h3>${CQ.Icons.ui('trending', 16)} Most Improved This Week</h3>
-            <span class="muted-xs">Growth recognized at every rank</span>
+            <span class="muted-xs">Biggest climbers</span>
           </div>
           <div class="rising-list">
             ${rising.map((s) => `
               <div class="rising-item ${s.id === state.activeStudentId ? 'is-me' : ''}">
                 ${CQ.Icons.avatar(s, 32)}
                 <div class="rising-item__info">
-                  <strong>${escapeHtml(s.username)} ${s.id === state.activeStudentId ? '<span class="you-pill">You</span>' : ''}</strong>
-                  <span class="tabular">Rank #${s.rank} · Class ${escapeHtml(s.classId)} · ${s.accuracy}% accuracy</span>
+                  <strong>${escapeHtml(s.username)} ${s.id === state.activeStudentId ? '<span class="you-pill">YOU</span>' : ''}</strong>
+                  <span class="tabular">Rank #${s.rank} · Class ${escapeHtml(s.classId)} · ${s.accuracy}% acc</span>
                 </div>
                 <div class="rising-item__badge tabular">
-                  <span class="delta delta--up">${CQ.Icons.ui('arrowUp', 12)} +${Math.max(1, s.rankDelta)}</span>
+                  <span class="delta delta--up">${CQ.Icons.ui('arrowUp', 12)}+${Math.max(1, s.rankDelta)}</span>
                   <small>+${s.weeklyXp} XP/wk</small>
                 </div>
               </div>
@@ -521,9 +409,9 @@
               <div class="hof-week">
                 <div class="hof-week__label">${escapeHtml(w.week)}</div>
                 <div class="hof-winners">
-                  <div class="hof-winner hof-winner--gold"><span>1st</span><strong>${escapeHtml(w.first.username)}</strong><em class="tabular">${w.first.weeklyXp} XP</em></div>
-                  <div class="hof-winner hof-winner--silver"><span>2nd</span><strong>${escapeHtml(w.second.username)}</strong><em class="tabular">${w.second.weeklyXp} XP</em></div>
-                  <div class="hof-winner hof-winner--bronze"><span>3rd</span><strong>${escapeHtml(w.third.username)}</strong><em class="tabular">${w.third.weeklyXp} XP</em></div>
+                  <div class="hof-winner hof-winner--gold"><span>1ST</span><strong>${escapeHtml(w.first.username)}</strong><em class="tabular">${w.first.weeklyXp} XP</em></div>
+                  <div class="hof-winner hof-winner--silver"><span>2ND</span><strong>${escapeHtml(w.second.username)}</strong><em class="tabular">${w.second.weeklyXp} XP</em></div>
+                  <div class="hof-winner hof-winner--bronze"><span>3RD</span><strong>${escapeHtml(w.third.username)}</strong><em class="tabular">${w.third.weeklyXp} XP</em></div>
                 </div>
               </div>
             `).join('')}
@@ -543,7 +431,6 @@
           <div class="panel-card__head">
             <h3>${CQ.Icons.ui('bolt', 16)} How Students Earn XP</h3>
           </div>
-          <p class="muted" style="margin-bottom: 14px;">XP rewards genuine HTML &amp; CSS understanding, harder problem-solving, and steady practice.</p>
           <div class="xp-rules-list">
             ${CQ.XP_RULES.map((r) => `
               <div class="xp-rule-row">
@@ -552,7 +439,7 @@
                   <strong>${escapeHtml(r.label)}</strong>
                   <span>${escapeHtml(r.detail)}</span>
                 </div>
-                <span class="xp-rule-pill tabular">${escapeHtml(r.xp)}</span>
+                <span class="xp-amber-pill tabular">${escapeHtml(r.xp)}</span>
               </div>
             `).join('')}
           </div>
@@ -560,19 +447,16 @@
 
         <div class="panel-card">
           <div class="panel-card__head">
-            <h3>${CQ.Icons.ui('shield', 16)} Anti-Spam &amp; Academic Integrity</h3>
+            <h3>${CQ.Icons.ui('shield', 16)} Grading &amp; Anti-Spam Rules</h3>
           </div>
-          <p class="muted">CodeQuest ensures leaderboard standings reflect actual coding knowledge rather than random guessing:</p>
           <ul class="fair-play-list">
-            <li><strong>Zero XP for Wrong Guesses:</strong> Incorrect answers earn 0 XP and reduce your Exercise Accuracy percentage.</li>
-            <li><strong>Reflection Cooldown:</strong> Two consecutive incorrect answers activate an 8-second cooldown and reveal an educational hint.</li>
-            <li><strong>Difficulty &amp; Precision Weighting:</strong> Hard CSS Grid &amp; Accessibility challenges award over 4x the XP of Easy questions, plus a First-Try Bonus.</li>
-            <li><strong>No XP Farming:</strong> Retaking completed exercises runs in Practice Mode (+0 XP) for stress-free review.</li>
-            <li><strong>Automatic Grading:</strong> Ties break by Accuracy, then Completed Lessons. #1 earns <strong>Grade 10</strong>, #2–#5 earn <strong>Grade 9</strong>, and the <strong>Top 3% (Ranks #1–#${top3Cutoff})</strong> earn the Vanguard Bonus Award.</li>
+            <li><strong>1st Place = Grade 10:</strong> Awarded to the #1 student along with the Gold Trophy.</li>
+            <li><strong>2nd–5th Place = Grade 9:</strong> Silver (#2), Bronze (#3), and Elite/Honor Crest Badges (#4–#5).</li>
+            <li><strong>Top 3% Vanguard Bonus:</strong> Ranks <strong>#1–#${top3Cutoff}</strong> (of ${overall.length}) receive Special Recognition &amp; +250 Bonus XP.</li>
+            <li><strong>Zero XP for Guessing:</strong> Wrong guesses grant 0 XP, lower Exercise Accuracy, and trigger an 8-second reflection cooldown after 2 misses.</li>
+            <li><strong>No XP Farming:</strong> Already mastered exercises switch to Practice Mode (+0 XP).</li>
           </ul>
-          <div class="fair-play-cta">
-            <button class="btn btn--primary" data-nav="exercises">Practice in Exercises</button>
-          </div>
+          <button class="btn btn--primary" data-open-learn-tab="challenges">Practice Fair-Play Challenges</button>
         </div>
       </section>
     `;
@@ -588,79 +472,36 @@
       || CQ.getPersonalInsights(overallRanked, state.activeStudentId, 'overall');
     const cd = CQ.getWeeklyCountdown();
 
-    const candidateDemos = [
-      overallRanked.find((s) => s.id === 'stu-me'),
-      overallRanked[0],
-      overallRanked[1],
-      overallRanked[27]
-    ].filter(Boolean);
-    const seenIds = new Set();
-    const demoStudents = [];
-    candidateDemos.forEach((s) => {
-      if (!seenIds.has(s.id) && demoStudents.length < 3) {
-        seenIds.add(s.id);
-        demoStudents.push(s);
-      }
-    });
-
     return `
       <div class="view-leaderboard">
-        <header class="lb-hero-bar">
+        ${renderRivalAlert(insights)}
+
+        <header class="section-topbar">
           <div>
             <div class="eyebrow-row">
               <span class="eyebrow-pill tabular">Week ${state.weekNumber}</span>
-              <span class="eyebrow-meta">HTML5 &amp; CSS3 League · Ages 15–18</span>
+              <span class="eyebrow-meta">Resets in <strong class="tabular" id="weekly-countdown">${String(cd.days).padStart(2, '0')}d ${String(cd.hours).padStart(2, '0')}h ${String(cd.minutes).padStart(2, '0')}m ${String(cd.seconds).padStart(2, '0')}s</strong></span>
             </div>
-            <h1 class="page-title">Leaderboard &amp; Grading</h1>
-            <p class="page-subtitle">Track rankings, grades, accuracy, and weekly improvement across CodeQuest.</p>
+            <h1 class="page-title">Leaderboard</h1>
           </div>
 
-          <div class="weekly-timer-card">
-            <div class="weekly-timer-card__top">
-              <span class="weekly-timer-card__label">Weekly Reset</span>
-              <button class="btn btn--xs btn--subtle" id="btn-simulate-reset" title="Archive Top 3 &amp; start fresh weekly sprint">
-                ${CQ.Icons.ui('refresh', 12)} Simulate Reset
-              </button>
-            </div>
-            <div class="countdown-digits tabular" id="weekly-countdown">
-              <span><strong>${String(cd.days).padStart(2, '0')}</strong><small>d</small></span>
-              <span><strong>${String(cd.hours).padStart(2, '0')}</strong><small>h</small></span>
-              <span><strong>${String(cd.minutes).padStart(2, '0')}</strong><small>m</small></span>
-              <span><strong>${String(cd.seconds).padStart(2, '0')}</strong><small>s</small></span>
-            </div>
-          </div>
-        </header>
-
-        ${renderPersonalMotivationPanel(insights)}
-        ${renderGradingRulesBanner(ranked.length)}
-
-        <div class="lb-tabs-bar">
-          <div class="segmented-tabs" role="tablist" aria-label="Leaderboard Modes">
+          <div class="segmented-tabs" role="tablist" aria-label="Leaderboard Views">
             <button class="seg-tab ${uiState.lbTab === 'overall' ? 'is-active' : ''}" data-lb-tab="overall" role="tab">
               ${CQ.Icons.ui('trophy', 14)} Overall
             </button>
             <button class="seg-tab ${uiState.lbTab === 'weekly' ? 'is-active' : ''}" data-lb-tab="weekly" role="tab">
-              ${CQ.Icons.ui('flame', 14)} Weekly Sprint
+              ${CQ.Icons.ui('flame', 14)} Weekly
             </button>
             <button class="seg-tab ${uiState.lbTab === 'class' ? 'is-active' : ''}" data-lb-tab="class" role="tab">
-              ${CQ.Icons.ui('users', 14)} Class Rankings
+              ${CQ.Icons.ui('users', 14)} Classes
             </button>
             <button class="seg-tab ${uiState.lbTab === 'rules' ? 'is-active' : ''}" data-lb-tab="rules" role="tab">
-              ${CQ.Icons.ui('info', 14)} XP &amp; Fair Play
+              ${CQ.Icons.ui('info', 14)} Rules &amp; XP
             </button>
           </div>
+        </header>
 
-          <div class="perspective-switcher" title="Preview how the leaderboard adapts for students at different ranks">
-            <label for="perspective-select">View as</label>
-            <select id="perspective-select" class="tabular">
-              ${demoStudents.map((s) => `
-                <option value="${s.id}" ${s.id === state.activeStudentId ? 'selected' : ''}>
-                  #${s.rank} ${escapeHtml(s.username)} (${s.id === 'stu-me' ? 'You' : s.rank === 1 ? 'Grade 10' : 'Climbing'})
-                </option>
-              `).join('')}
-            </select>
-          </div>
-        </div>
+        ${renderGradingStrip(ranked.length)}
 
         ${uiState.lbTab === 'rules'
           ? renderXpAndFairPlayTab(state)
