@@ -55,7 +55,16 @@
         'Use only one <main> per page and nest headings hierarchically (<h1> to <h3>).',
         'Pair <figure> with <figcaption> for captioned illustrations or code diagrams.'
       ],
-      snippet: `<header>\n  <nav aria-label="Primary">\n    <a href="#lessons">Lessons</a>\n  </nav>\n</header>\n<main>\n  <article>\n    <h1>Semantic HTML Matters</h1>\n    <p>Clear structure improves accessibility and SEO.</p>\n  </article>\n</main>`
+      snippet: `<header>\n  <nav aria-label="Primary">\n    <a href="#lessons">Lessons</a>\n  </nav>\n</header>\n<main>\n  <article>\n    <h1>Semantic HTML Matters</h1>\n    <p>Clear structure improves accessibility and SEO.</p>\n  </article>\n</main>`,
+      sandbox: {
+        starterCode: `<div class="top">\n  <!-- Replace with <nav> -->\n  <a href="#learn">Learn</a>\n  <a href="#rank">Rank</a>\n</div>\n<!-- Wrap content in <main> -->\n<div class="content">\n  <h1>CodeQuest</h1>\n  <p>Accessible markup starts with landmark tags.</p>\n</div>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\nnav, .top { display: flex; gap: 12px; padding: 10px 14px; background: #1c212e; border-radius: 8px; }\na { color: #06b6d4; text-decoration: none; font-weight: 600; font-size: 13px; }\nmain, .content { margin-top: 12px; padding: 14px; background: #151922; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; }\nh1 { margin: 0 0 4px; font-size: 16px; }\np { margin: 0; font-size: 13px; color: #9ca3af; }\n</style>`,
+        targetCode: `<header>\n  <nav aria-label="Primary">\n    <a href="#learn">Learn</a>\n    <a href="#rank">Rank</a>\n  </nav>\n</header>\n<main>\n  <h1>CodeQuest</h1>\n  <p>Accessible markup starts with landmark tags.</p>\n</main>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\nnav { display: flex; gap: 12px; padding: 10px 14px; background: #1c212e; border-radius: 8px; border: 1px solid rgba(99,102,241,0.35); }\na { color: #06b6d4; text-decoration: none; font-weight: 600; font-size: 13px; }\nmain { margin-top: 12px; padding: 14px; background: #151922; border: 1px solid rgba(16,185,129,0.35); border-radius: 8px; }\nh1 { margin: 0 0 4px; font-size: 16px; }\np { margin: 0; font-size: 13px; color: #9ca3af; }\n</style>`,
+        checks: [
+          { id: 'nav', label: 'Uses semantic <nav> landmark', test: (c) => /<nav\b/i.test(c) },
+          { id: 'main', label: 'Wraps page content in <main>', test: (c) => /<main\b/i.test(c) },
+          { id: 'h1', label: 'Includes an <h1> heading', test: (c) => /<h1\b/i.test(c) }
+        ]
+      }
     },
     {
       id: 'css-box-model',
@@ -70,7 +79,16 @@
         'Vertical margins between adjacent blocks can collapse; padding never collapses.',
         'Use gap inside flex/grid containers instead of fragile sibling margin hacks.'
       ],
-      snippet: `*, *::before, *::after {\n  box-sizing: border-box;\n}\n.card {\n  width: 320px;\n  padding: 20px;\n  border: 1px solid #334155;\n  border-radius: 14px;\n}`
+      snippet: `*, *::before, *::after {\n  box-sizing: border-box;\n}\n.card {\n  width: 320px;\n  padding: 20px;\n  border: 1px solid #334155;\n  border-radius: 14px;\n}`,
+      sandbox: {
+        starterCode: `<div class="card">\n  <h3>Profile Card</h3>\n  <p>Add border-box, padding, and border-radius.</p>\n</div>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.card {\n  width: 100%;\n  background: #151922;\n  border: 1px solid rgba(99, 102, 241, 0.45);\n  /* Add box-sizing: border-box; padding: 16px; border-radius: 10px; */\n}\nh3 { margin: 0 0 6px; font-size: 15px; }\np { margin: 0; font-size: 13px; color: #9ca3af; }\n</style>`,
+        targetCode: `<div class="card">\n  <h3>Profile Card</h3>\n  <p>Predictable sizing with border-box and clean padding.</p>\n</div>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.card {\n  width: 100%;\n  box-sizing: border-box;\n  padding: 16px;\n  border-radius: 10px;\n  background: #151922;\n  border: 1px solid rgba(99, 102, 241, 0.45);\n}\nh3 { margin: 0 0 6px; font-size: 15px; }\np { margin: 0; font-size: 13px; color: #9ca3af; }\n</style>`,
+        checks: [
+          { id: 'box', label: 'Sets box-sizing: border-box', test: (c) => /box-sizing\s*:\s*border-box/i.test(c) },
+          { id: 'pad', label: 'Adds internal spacing with padding', test: (c) => /padding\s*:\s*[^0;]/i.test(c) },
+          { id: 'rad', label: 'Rounds corners with border-radius', test: (c) => /border-radius\s*:/i.test(c) }
+        ]
+      }
     },
     {
       id: 'css-flexbox',
@@ -85,7 +103,16 @@
         'flex: 1 1 240px lets cards grow and shrink gracefully before wrapping.',
         'Combine display: flex with gap for clean spacing without extra edge margins.'
       ],
-      snippet: `.navbar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  flex-wrap: wrap;\n}`
+      snippet: `.navbar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 1rem;\n  flex-wrap: wrap;\n}`,
+      sandbox: {
+        starterCode: `<header class="navbar">\n  <span class="logo">CodeQuest</span>\n  <div class="links">\n    <a href="#">Learn</a>\n    <a href="#">Ranks</a>\n    <span class="xp">+80 XP</span>\n  </div>\n</header>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.navbar {\n  background: #151922;\n  border: 1px solid rgba(255,255,255,0.12);\n  border-radius: 10px;\n  padding: 12px 16px;\n  /* Try adding display: flex; justify-content: space-between; align-items: center; */\n}\n.logo { font-weight: 700; color: #818cf8; }\n.links { display: flex; align-items: center; gap: 12px; font-size: 13px; }\na { color: #cbd5e1; text-decoration: none; }\n.xp { background: rgba(245,158,11,0.16); color: #f59e0b; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 11px; }\n</style>`,
+        targetCode: `<header class="navbar">\n  <span class="logo">CodeQuest</span>\n  <div class="links">\n    <a href="#">Learn</a>\n    <a href="#">Ranks</a>\n    <span class="xp">+80 XP</span>\n  </div>\n</header>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.navbar {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  background: #151922;\n  border: 1px solid rgba(99,102,241,0.4);\n  border-radius: 10px;\n  padding: 12px 16px;\n}\n.logo { font-weight: 700; color: #818cf8; }\n.links { display: flex; align-items: center; gap: 12px; font-size: 13px; }\na { color: #cbd5e1; text-decoration: none; }\n.xp { background: rgba(245,158,11,0.16); color: #f59e0b; padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 11px; }\n</style>`,
+        checks: [
+          { id: 'flex', label: 'Enables display: flex on .navbar', test: (c) => /\.navbar[\s\S]*?display\s*:\s*flex/i.test(c) },
+          { id: 'between', label: 'Spreads edges with justify-content: space-between', test: (c) => /justify-content\s*:\s*space-between/i.test(c) },
+          { id: 'center', label: 'Centers vertically with align-items: center', test: (c) => /\.navbar[\s\S]*?align-items\s*:\s*center/i.test(c) }
+        ]
+      }
     },
     {
       id: 'css-grid',
@@ -100,7 +127,16 @@
         'repeat(auto-fit, minmax(220px, 1fr)) creates responsive grids without media queries.',
         'Use grid-column: span 2 to highlight featured cards cleanly.'
       ],
-      snippet: `.dashboard-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\n  gap: 1.25rem;\n}`
+      snippet: `.dashboard-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\n  gap: 1.25rem;\n}`,
+      sandbox: {
+        starterCode: `<section class="stats">\n  <div class="tile">Rank #6</div>\n  <div class="tile">94% Acc</div>\n  <div class="tile">8d Streak</div>\n</section>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.stats {\n  /* Turn this into a 3-column grid with gap: 10px */\n}\n.tile {\n  background: #151922;\n  border: 1px solid rgba(255,255,255,0.12);\n  border-radius: 8px;\n  padding: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-size: 13px;\n}\n</style>`,
+        targetCode: `<section class="stats">\n  <div class="tile">Rank #6</div>\n  <div class="tile">94% Acc</div>\n  <div class="tile">8d Streak</div>\n</section>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.stats {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 10px;\n}\n.tile {\n  background: #151922;\n  border: 1px solid rgba(6,182,212,0.4);\n  border-radius: 8px;\n  padding: 14px;\n  text-align: center;\n  font-weight: 600;\n  font-size: 13px;\n}\n</style>`,
+        checks: [
+          { id: 'grid', label: 'Applies display: grid', test: (c) => /display\s*:\s*grid/i.test(c) },
+          { id: 'cols', label: 'Defines grid-template-columns', test: (c) => /grid-template-columns\s*:/i.test(c) },
+          { id: 'gap', label: 'Sets spacing with gap', test: (c) => /gap\s*:/i.test(c) }
+        ]
+      }
     },
     {
       id: 'css-responsive',
@@ -115,7 +151,15 @@
         'Write base styles for mobile first, then layer @media (min-width: 768px) enhancements.',
         'Always include <meta name="viewport" content="width=device-width, initial-scale=1.0">.'
       ],
-      snippet: `h1 {\n  font-size: clamp(1.5rem, 3vw, 2.5rem);\n}\n@media (min-width: 768px) {\n  .layout { grid-template-columns: 260px 1fr; }\n}`
+      snippet: `h1 {\n  font-size: clamp(1.5rem, 3vw, 2.5rem);\n}\n@media (min-width: 768px) {\n  .layout { grid-template-columns: 260px 1fr; }\n}`,
+      sandbox: {
+        starterCode: `<section class="hero">\n  <h1>Fluid Web Design</h1>\n  <p>Use clamp() for fluid font-size and a @media rule.</p>\n</section>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.hero { background: #151922; padding: 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); }\nh1 { margin: 0 0 6px; font-size: 18px; color: #06b6d4; }\np { margin: 0; font-size: 13px; color: #9ca3af; }\n</style>`,
+        targetCode: `<section class="hero">\n  <h1>Fluid Web Design</h1>\n  <p>Scales cleanly with clamp() and mobile-first breakpoints.</p>\n</section>\n\n<style>\nbody { font-family: Inter, system-ui, sans-serif; color: #f3f4f6; margin: 0; }\n.hero { background: #151922; padding: 18px; border-radius: 10px; border: 1px solid rgba(6,182,212,0.4); }\nh1 { margin: 0 0 6px; font-size: clamp(1.2rem, 3vw, 1.8rem); color: #06b6d4; }\np { margin: 0; font-size: 13px; color: #9ca3af; }\n@media (min-width: 300px) {\n  .hero { padding: 20px; }\n}\n</style>`,
+        checks: [
+          { id: 'clamp', label: 'Uses fluid clamp() sizing', test: (c) => /clamp\s*\(/i.test(c) },
+          { id: 'media', label: 'Includes a @media query', test: (c) => /@media\b/i.test(c) }
+        ]
+      }
     },
     {
       id: 'css-variables',
@@ -128,9 +172,17 @@
       keyTakeaways: [
         'Declare global tokens on :root and override them under [data-theme="light"].',
         'Custom properties cascade and can be updated dynamically at runtime.',
-        'Provide fallback values with var(--accent, #7C5CFF) for resilient components.'
+        'Provide fallback values with var(--accent, #6366F1) for resilient components.'
       ],
-      snippet: `:root {\n  --surface: #111827;\n  --accent: #7C5CFF;\n}\n.btn-primary {\n  background: var(--accent);\n}`
+      snippet: `:root {\n  --surface: #151922;\n  --accent: #6366F1;\n}\n.btn-primary {\n  background: var(--accent);\n}`,
+      sandbox: {
+        starterCode: `<button class="cta">Claim +80 XP</button>\n\n<style>\n:root {\n  /* Define --accent: #6366f1; */\n}\nbody { font-family: Inter, system-ui, sans-serif; margin: 0; }\n.cta {\n  background: #334155;\n  color: #fff;\n  border: none;\n  padding: 10px 18px;\n  border-radius: 8px;\n  font-weight: 600;\n}\n</style>`,
+        targetCode: `<button class="cta">Claim +80 XP</button>\n\n<style>\n:root {\n  --accent: #6366f1;\n}\nbody { font-family: Inter, system-ui, sans-serif; margin: 0; }\n.cta {\n  background: var(--accent);\n  color: #fff;\n  border: none;\n  padding: 10px 18px;\n  border-radius: 8px;\n  font-weight: 600;\n}\n</style>`,
+        checks: [
+          { id: 'root', label: 'Declares custom property (--accent) in :root', test: (c) => /--[a-z-]+\s*:/i.test(c) },
+          { id: 'var', label: 'Applies token using var(--...)', test: (c) => /var\s*\(\s*--/i.test(c) }
+        ]
+      }
     }
   ];
 
@@ -252,13 +304,14 @@
       difficulty: 'Practical Project',
       xp: 220,
       brief: 'Write clean HTML & CSS to build a semantic student profile card with Flexbox layout, rounded corners, and a gold XP badge.',
-      starterCode: `<article class="rank-card">\n  <header class="card-top">\n    <h2>Alex_HTML</h2>\n    <span class="xp-pill">4,820 XP</span>\n  </header>\n  <p>Flexbox Specialist • 94% Accuracy</p>\n</article>\n\n<style>\n.rank-card {\n  background: #161d31;\n  color: #f8fafc;\n  padding: 20px;\n  border-radius: 14px;\n  border: 1px solid #334155;\n  font-family: system-ui, sans-serif;\n}\n.card-top {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.xp-pill {\n  background: #f5c451;\n  color: #111827;\n  font-weight: 700;\n  padding: 4px 10px;\n  border-radius: 999px;\n}\n</style>`,
+      starterCode: `<article class="rank-card">\n  <header class="card-top">\n    <h2>Elena_Web16</h2>\n    <span class="xp-pill">6,330 XP</span>\n  </header>\n  <p>Flexbox Specialist · 91% Accuracy</p>\n</article>\n\n<style>\n.rank-card {\n  background: #151922;\n  color: #f3f4f6;\n  padding: 18px;\n  border-radius: 10px;\n  border: 1px solid rgba(255,255,255,0.12);\n  font-family: Inter, system-ui, sans-serif;\n}\n.card-top {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.xp-pill {\n  background: rgba(245, 158, 11, 0.18);\n  color: #f59e0b;\n  border: 1px solid rgba(245, 158, 11, 0.4);\n  font-weight: 700;\n  font-size: 12px;\n  padding: 3px 9px;\n  border-radius: 6px;\n}\nh2 { margin: 0; font-size: 16px; }\np { margin: 8px 0 0; font-size: 13px; color: #9ca3af; }\n</style>`,
+      targetCode: `<article class="rank-card">\n  <header class="card-top">\n    <h2>Elena_Web16</h2>\n    <span class="xp-pill">6,330 XP</span>\n  </header>\n  <p>Flexbox Specialist · 91% Accuracy</p>\n</article>\n\n<style>\n.rank-card {\n  background: #151922;\n  color: #f3f4f6;\n  padding: 18px;\n  border-radius: 10px;\n  border: 1px solid rgba(99,102,241,0.45);\n  border-left: 3px solid #6366f1;\n  font-family: Inter, system-ui, sans-serif;\n}\n.card-top {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.xp-pill {\n  background: rgba(245, 158, 11, 0.18);\n  color: #f59e0b;\n  border: 1px solid rgba(245, 158, 11, 0.4);\n  font-weight: 700;\n  font-size: 12px;\n  padding: 3px 9px;\n  border-radius: 6px;\n}\nh2 { margin: 0; font-size: 16px; }\np { margin: 8px 0 0; font-size: 13px; color: #9ca3af; }\n</style>`,
       checks: [
         { id: 'semantic', label: 'Uses semantic <article> or <section> container', test: (code) => /<(article|section)\b/i.test(code) },
         { id: 'heading', label: 'Includes a heading tag (<h1>–<h3>)', test: (code) => /<h[1-3]\b/i.test(code) },
         { id: 'flex', label: 'Applies display: flex in CSS', test: (code) => /display\s*:\s*flex/i.test(code) },
-        { id: 'radius', label: 'Styles card corners with border-radius', test: (code) => /border-radius\s*:/i.test(code) },
-        { id: 'padding', label: 'Uses padding for clean internal spacing', test: (code) => /padding\s*:/i.test(code) }
+        { id: 'between', label: 'Spreads header items with justify-content: space-between', test: (code) => /justify-content\s*:\s*space-between/i.test(code) },
+        { id: 'radius', label: 'Styles card corners with border-radius', test: (code) => /border-radius\s*:/i.test(code) }
       ]
     },
     {
@@ -267,7 +320,8 @@
       difficulty: 'Practical Project',
       xp: 220,
       brief: 'Create a 3-badge showcase using CSS Grid (`display: grid`, `grid-template-columns`, and `gap`) with accessible labels.',
-      starterCode: `<section class="badges" aria-label="Unlocked Badges">\n  <div class="badge">Gold Trophy</div>\n  <div class="badge">Flexbox Ninja</div>\n  <div class="badge">7-Day Streak</div>\n</section>\n\n<style>\n.badges {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));\n  gap: 12px;\n  font-family: system-ui, sans-serif;\n}\n.badge {\n  background: linear-gradient(135deg, #1e293b, #0f172a);\n  color: #e2e8f0;\n  border: 1px solid #475569;\n  padding: 14px;\n  border-radius: 12px;\n  text-align: center;\n  font-weight: 600;\n}\n</style>`,
+      starterCode: `<section class="badges" aria-label="Unlocked Badges">\n  <div class="badge">Gold Trophy</div>\n  <div class="badge">Flexbox Ninja</div>\n  <div class="badge">7-Day Streak</div>\n</section>\n\n<style>\n.badges {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));\n  gap: 10px;\n  font-family: Inter, system-ui, sans-serif;\n}\n.badge {\n  background: #151922;\n  color: #f3f4f6;\n  border: 1px solid rgba(6, 182, 212, 0.35);\n  padding: 14px 10px;\n  border-radius: 8px;\n  text-align: center;\n  font-weight: 600;\n  font-size: 12.5px;\n}\n</style>`,
+      targetCode: `<section class="badges" aria-label="Unlocked Badges">\n  <div class="badge">Gold Trophy</div>\n  <div class="badge">Flexbox Ninja</div>\n  <div class="badge">7-Day Streak</div>\n</section>\n\n<style>\n.badges {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 10px;\n  font-family: Inter, system-ui, sans-serif;\n}\n.badge {\n  background: #151922;\n  color: #f3f4f6;\n  border: 1px solid rgba(16, 185, 129, 0.45);\n  border-top: 2px solid #10b981;\n  padding: 14px 10px;\n  border-radius: 8px;\n  text-align: center;\n  font-weight: 600;\n  font-size: 12.5px;\n}\n</style>`,
       checks: [
         { id: 'section', label: 'Uses <section> with aria-label', test: (code) => /<section\b[^>]*aria-label/i.test(code) },
         { id: 'grid', label: 'Uses display: grid', test: (code) => /display\s*:\s*grid/i.test(code) },
@@ -285,14 +339,46 @@
   ];
 
   CQ.ACHIEVEMENTS = [
-    { id: 'ach-first-blood', name: 'Semantic Starter', desc: 'Complete 15+ HTML & CSS lessons', icon: 'book', rarity: 'Common', xpReward: 50, check: (s) => s.lessonsCompleted >= 15 },
-    { id: 'ach-precision', name: 'Zero-Guess Precision', desc: 'Maintain 90%+ exercise accuracy', icon: 'target', rarity: 'Rare', xpReward: 100, check: (s) => s.accuracy >= 90 },
-    { id: 'ach-streak7', name: '7-Day Flame', desc: 'Keep a 7-day active learning streak', icon: 'flame', rarity: 'Rare', xpReward: 90, check: (s) => s.streak >= 7 },
-    { id: 'ach-climber', name: 'Weekly Climber', desc: 'Improve rank by 3+ spots compared to last week', icon: 'trending', rarity: 'Epic', xpReward: 120, check: (s, ctx) => (ctx && ctx.rankDelta >= 3) },
-    { id: 'ach-top5', name: 'Honor Roll Top 5', desc: 'Break into the Top 5 (Grade 9+ tier)', icon: 'shield', rarity: 'Epic', xpReward: 150, check: (s, ctx) => (ctx && ctx.overallRank <= 5) },
-    { id: 'ach-top3pct', name: 'Top 3% Vanguard', desc: 'Rank inside the Top 3% of all CodeQuest students', icon: 'diamond', rarity: 'Legendary', xpReward: 250, check: (s, ctx) => (ctx && ctx.isTop3Percent) },
-    { id: 'ach-champion', name: 'Grade 10 Champion', desc: 'Claim the #1 Overall spot with Gold Trophy', icon: 'trophy', rarity: 'Legendary', xpReward: 300, check: (s, ctx) => (ctx && ctx.overallRank === 1) },
-    { id: 'ach-builder', name: 'Project Architect', desc: 'Complete at least 1 practical coding project', icon: 'rocket', rarity: 'Rare', xpReward: 100, check: (s) => (s.projectsCompleted || 0) >= 1 }
+    {
+      id: 'ach-first-blood', name: 'Semantic Starter', desc: 'Complete 15+ HTML & CSS lessons', icon: 'book', rarity: 'Common', xpReward: 50,
+      check: (s) => s.lessonsCompleted >= 15,
+      progress: (s) => ({ pct: Math.min(100, Math.round((s.lessonsCompleted / 15) * 100)), label: `${Math.min(s.lessonsCompleted, 15)} / 15 lessons`, req: 'Finish 15 lessons in Learn & Code' })
+    },
+    {
+      id: 'ach-precision', name: 'Zero-Guess Precision', desc: 'Maintain 90%+ exercise accuracy', icon: 'target', rarity: 'Rare', xpReward: 100,
+      check: (s) => s.accuracy >= 90,
+      progress: (s) => ({ pct: Math.min(100, Math.round((s.accuracy / 90) * 100)), label: `${s.accuracy}% / 90% accuracy`, req: 'Keep exercise accuracy at 90% or higher' })
+    },
+    {
+      id: 'ach-streak7', name: '7-Day Flame', desc: 'Keep a 7-day active learning streak', icon: 'flame', rarity: 'Rare', xpReward: 90,
+      check: (s) => s.streak >= 7,
+      progress: (s) => ({ pct: Math.min(100, Math.round((s.streak / 7) * 100)), label: `${Math.min(s.streak, 7)} / 7 days`, req: 'Practice 7 consecutive days' })
+    },
+    {
+      id: 'ach-climber', name: 'Weekly Climber', desc: 'Improve rank by 3+ spots compared to last week', icon: 'trending', rarity: 'Epic', xpReward: 120,
+      check: (s, ctx) => (ctx && ctx.rankDelta >= 3),
+      progress: (s, ctx) => { const d = Math.max(0, (ctx && ctx.rankDelta) || 0); return { pct: Math.min(100, Math.round((d / 3) * 100)), label: `+${Math.min(d, 3)} / +3 spots`, req: 'Climb at least 3 positions in a week' }; }
+    },
+    {
+      id: 'ach-top5', name: 'Honor Roll Top 5', desc: 'Break into the Top 5 (Grade 9+ tier)', icon: 'shield', rarity: 'Epic', xpReward: 150,
+      check: (s, ctx) => (ctx && ctx.overallRank <= 5),
+      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = r <= 5 ? 100 : Math.max(10, Math.round(((20 - Math.min(r, 19)) / 15) * 100)); return { pct, label: `Current: #${r} (Target: #5)`, req: 'Reach Rank #5 or higher overall' }; }
+    },
+    {
+      id: 'ach-top3pct', name: 'Top 3% Vanguard', desc: 'Rank inside the Top 3% of all CodeQuest students', icon: 'diamond', rarity: 'Legendary', xpReward: 250,
+      check: (s, ctx) => (ctx && ctx.isTop3Percent),
+      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = (ctx && ctx.isTop3Percent) ? 100 : Math.max(8, Math.round(((18 - Math.min(r, 17)) / 15) * 100)); return { pct, label: `Current: #${r} (Target: Top 3%)`, req: 'Cross the Top 3% Vanguard cutoff line' }; }
+    },
+    {
+      id: 'ach-champion', name: 'Grade 10 Champion', desc: 'Claim the #1 Overall spot with Gold Trophy', icon: 'trophy', rarity: 'Legendary', xpReward: 300,
+      check: (s, ctx) => (ctx && ctx.overallRank === 1),
+      progress: (s, ctx) => { const r = (ctx && ctx.overallRank) || 10; const pct = r === 1 ? 100 : Math.max(8, Math.round(((15 - Math.min(r, 14)) / 14) * 100)); return { pct, label: `Current: #${r} (Target: #1)`, req: 'Hold Rank #1 Overall for Grade 10' }; }
+    },
+    {
+      id: 'ach-builder', name: 'Project Architect', desc: 'Complete at least 1 practical coding project', icon: 'rocket', rarity: 'Rare', xpReward: 100,
+      check: (s) => (s.projectsCompleted || 0) >= 1,
+      progress: (s) => { const p = s.projectsCompleted || 0; return { pct: Math.min(100, Math.round((p / 1) * 100)), label: `${Math.min(p, 1)} / 1 project`, req: 'Pass all checks in a Mini-Project' }; }
+    }
   ];
 
   CQ.LAST_WEEK_WINNERS = [

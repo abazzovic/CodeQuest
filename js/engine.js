@@ -46,15 +46,53 @@
    * 3. Tie-breaker 2: Completed lessons
    * 4. Tie-breaker 3: Total XP
    */
-  CQ.computeRankings = function (students, mode, classFilter) {
+  CQ.computeRankings = function (students, mode, classFilter, sortBy) {
+    // First compute authoritative overall ranks & official grades so grades stay 100% consistent everywhere
+    const overallSorted = students.slice().sort((a, b) => {
+      if (b.totalXp !== a.totalXp) return b.totalXp - a.totalXp;
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      if (b.lessonsCompleted !== a.lessonsCompleted) return b.lessonsCompleted - a.lessonsCompleted;
+      return 0;
+    });
+    const overallTotal = overallSorted.length;
+    const overallTop3Cutoff = Math.max(1, Math.ceil(overallTotal * 0.03));
+    const officialById = {};
+    overallSorted.forEach((stu, idx) => {
+      const oRank = idx + 1;
+      const oTop3 = oRank <= overallTop3Cutoff;
+      const gInfo = CQ.calculateGrade(oRank, stu, oTop3);
+      officialById[stu.id] = {
+        officialRank: oRank,
+        officialGrade: gInfo.grade,
+        officialGradeLabel: gInfo.label,
+        officialGradeReason: gInfo.reason,
+        isOfficialTop3Percent: oTop3,
+        officialTop3Cutoff: overallTop3Cutoff
+      };
+    });
+
     let pool = students.slice();
     if (classFilter && classFilter !== 'ALL') {
       pool = pool.filter((s) => s.classId === classFilter);
     }
 
     const metricKey = mode === 'weekly' ? 'weeklyXp' : 'totalXp';
+    const effectiveSort = sortBy || (mode === 'weekly' ? 'weekly' : 'xp');
 
     pool.sort((a, b) => {
+      if (effectiveSort === 'accuracy') {
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        return b.totalXp - a.totalXp;
+      }
+      if (effectiveSort === 'lessons') {
+        if (b.lessonsCompleted !== a.lessonsCompleted) return b.lessonsCompleted - a.lessonsCompleted;
+        return b.totalXp - a.totalXp;
+      }
+      if (effectiveSort === 'weekly') {
+        if (b.weeklyXp !== a.weeklyXp) return b.weeklyXp - a.weeklyXp;
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        return b.totalXp - a.totalXp;
+      }
       if (b[metricKey] !== a[metricKey]) return b[metricKey] - a[metricKey];
       if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
       if (b.lessonsCompleted !== a.lessonsCompleted) return b.lessonsCompleted - a.lessonsCompleted;
@@ -68,9 +106,10 @@
       const rank = idx + 1;
       const isTop3Percent = rank <= top3PercentCutoff;
       const percentile = totalCount > 0 ? Math.max(1, Math.round((rank / totalCount) * 100)) : 100;
+      const official = officialById[student.id];
       const gradeInfo = CQ.calculateGrade(rank, student, isTop3Percent);
       const levelInfo = CQ.getLevelInfo(student.totalXp);
-      const rankDelta = (student.prevOverallRank || rank) - rank;
+      const rankDelta = (student.prevOverallRank || official.officialRank) - official.officialRank;
       const weeklyDelta = student.weeklyXp - (student.prevWeeklyXp || 0);
       const weeklyDeltaPct = student.prevWeeklyXp > 0
         ? Math.round((weeklyDelta / student.prevWeeklyXp) * 100)
@@ -78,13 +117,19 @@
 
       return Object.assign({}, student, {
         rank,
+        officialRank: official.officialRank,
+        officialGrade: official.officialGrade,
+        officialGradeReason: official.officialGradeReason,
+        isOfficialTop3Percent: official.isOfficialTop3Percent,
         metricXp: student[metricKey],
         isTop3Percent,
         top3PercentCutoff,
         percentile,
-        grade: gradeInfo.grade,
-        gradeLabel: gradeInfo.label,
-        gradeReason: gradeInfo.reason,
+        grade: mode === 'weekly' ? official.officialGrade : gradeInfo.grade,
+        gradeLabel: mode === 'weekly' ? official.officialGradeLabel : gradeInfo.label,
+        gradeReason: mode === 'weekly' ? official.officialGradeReason : gradeInfo.reason,
+        weeklyBonusEligible: mode === 'weekly' && rank <= 5,
+        weeklyBonusXp: mode === 'weekly' ? (rank === 1 ? 150 : rank === 2 ? 90 : rank === 3 ? 60 : rank <= 5 ? 40 : 0) : 0,
         hasBonusAward: isTop3Percent,
         tierBadge: CQ.getRankTier(rank, isTop3Percent),
         level: levelInfo.level,
@@ -256,10 +301,28 @@
   /**
    * State Manager with localStorage persistence
    */
+  function createDefaultActivity7d() {
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const baseXp = [120, 185, 95, 240, 160, 210, 113];
+    const baseActs = [2, 3, 2, 4, 3, 4, 2];
+    const now = new Date();
+    return baseXp.map((xp, idx) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - idx));
+      return {
+        label: idx === 6 ? 'Today' : dayNames[d.getDay()],
+        dateStr: `${d.getDate()}/${d.getMonth() + 1}`,
+        xp,
+        actions: baseActs[idx]
+      };
+    });
+  }
+
   function createDefaultState() {
     return {
       weekNumber: 50,
       activeStudentId: 'stu-me',
+      rivalStudentId: null,
+      comboStreak: 0,
       students: CQ.createInitialStudents(),
       completedLessons: ['html-semantics', 'css-box-model'],
       solvedExercises: {},        // exerciseId -> { attempts, earnedXp, firstTry }
@@ -270,6 +333,7 @@
         'dt-exercise': { count: 0, claimed: false },
         'dt-challenge': { count: 0, claimed: false }
       },
+      dailyActivity7d: createDefaultActivity7d(),
       activityLog: [
         { time: 'Today, 13:45', text: 'Completed lesson "Mastering the CSS Box Model"', xp: 88, type: 'lesson' },
         { time: 'Today, 12:20', text: 'Kept 8-day learning streak active (+10% XP multiplier)', xp: 25, type: 'streak' },
@@ -313,10 +377,21 @@
     return state.students.find((s) => s.id === state.activeStudentId) || state.students[0];
   };
 
+  CQ.setRival = function (state, studentId) {
+    if (!studentId || studentId === state.activeStudentId || state.rivalStudentId === studentId) {
+      state.rivalStudentId = null;
+    } else {
+      state.rivalStudentId = studentId;
+    }
+    CQ.saveState(state);
+    return state.rivalStudentId;
+  };
+
   CQ.awardXp = function (state, baseXp, reason, type, options) {
     const student = CQ.getActiveStudent(state);
     if (!student) return { awarded: 0 };
 
+    const oldXp = student.totalXp;
     const beforeRankings = CQ.computeRankings(state.students, 'overall', 'ALL');
     const beforeMe = beforeRankings.find((s) => s.id === student.id);
 
@@ -326,6 +401,12 @@
 
     student.totalXp += finalXp;
     student.weeklyXp += finalXp;
+
+    if (!Array.isArray(state.dailyActivity7d) || state.dailyActivity7d.length !== 7) {
+      state.dailyActivity7d = createDefaultActivity7d();
+    }
+    state.dailyActivity7d[6].xp += finalXp;
+    state.dailyActivity7d[6].actions += 1;
 
     state.activityLog.unshift({
       time: 'Just now',
@@ -343,14 +424,39 @@
     const reachedFirst = beforeMe && afterMe && beforeMe.rank > 1 && afterMe.rank === 1;
     const enteredTop3Pct = beforeMe && afterMe && !beforeMe.isTop3Percent && afterMe.isTop3Percent;
 
+    // Identify exact students overtaken during this XP gain
+    const overtakenStudents = [];
+    if (rankedUp) {
+      for (let r = afterMe.rank; r < beforeMe.rank; r++) {
+        const prevHolder = beforeRankings[r - 1];
+        if (prevHolder && prevHolder.id !== student.id) {
+          overtakenStudents.push(prevHolder.username);
+        }
+      }
+    }
+
+    // Check if user beat their chosen custom Rival Target
+    let beatRivalName = null;
+    if (state.rivalStudentId) {
+      const rivalAfter = afterRankings.find((s) => s.id === state.rivalStudentId);
+      if (rivalAfter && afterMe && afterMe.rank < rivalAfter.rank) {
+        beatRivalName = rivalAfter.username;
+        state.rivalStudentId = null;
+      }
+    }
+
     CQ.saveState(state);
 
     return {
       awarded: finalXp,
+      oldXp,
+      newXp: student.totalXp,
       streakBonusApplied: applyStreak && streakInfo.mult > 1,
       oldRank: beforeMe ? beforeMe.rank : null,
       newRank: afterMe ? afterMe.rank : null,
       rankedUp,
+      overtakenStudents,
+      beatRivalName,
       enteredTop5,
       reachedFirst,
       enteredTop3Pct,
@@ -402,6 +508,7 @@
     if (!isCorrect) {
       attemptRec.wrongCount += 1;
       attemptRec.consecutiveWrong += 1;
+      state.comboStreak = 0;
       let cooldownActivated = false;
       if (attemptRec.consecutiveWrong >= 2) {
         attemptRec.cooldownUntil = now + 8000; // 8-second reflection cooldown
@@ -417,6 +524,7 @@
         cooldownActivated,
         wrongCount: attemptRec.wrongCount,
         accuracy: student.accuracy,
+        comboStreak: 0,
         message: cooldownActivated
           ? 'No XP awarded for repeated guesses. Read the hint below — next try unlocks in 8 seconds.'
           : 'Not quite! +0 XP. Review the explanation & hint before trying again.'
@@ -433,12 +541,18 @@
       return {
         status: 'practice_correct',
         explanation: chosenOption.explanation,
+        comboStreak: state.comboStreak || 0,
         message: 'Correct! (Practice Mode: +0 XP since you already mastered this exercise — anti-farming protection).'
       };
     }
 
     // Difficulty-scaled XP with accuracy integrity factor
     const firstTry = attemptRec.wrongCount === 0;
+    if (firstTry) {
+      state.comboStreak = (state.comboStreak || 0) + 1;
+    } else {
+      state.comboStreak = 0;
+    }
     let rawXp = ex.baseXp;
     if (firstTry) {
       rawXp += ex.firstTryBonus;
@@ -472,6 +586,7 @@
     return Object.assign({
       status: 'correct',
       firstTry,
+      comboStreak: state.comboStreak,
       explanation: chosenOption.explanation,
       accuracy: student.accuracy
     }, result);
@@ -610,5 +725,45 @@
     diff -= minutes * 60000;
     const seconds = Math.floor(diff / 1000);
     return { days, hours, minutes, seconds };
+  };
+
+  /**
+   * Lightweight, safe HTML + CSS syntax highlighter for the live split-screen editor.
+   */
+  CQ.highlightCode = function (code) {
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    let inStyle = false;
+    return String(code || '').split('\n').map((rawLine) => {
+      const trimmed = rawLine.trim();
+      if (/<style\b/i.test(rawLine)) {
+        inStyle = true;
+        return `<span class="tok-tag">${esc(rawLine)}</span>`;
+      }
+      if (/<\/style>/i.test(rawLine)) {
+        inStyle = false;
+        return `<span class="tok-tag">${esc(rawLine)}</span>`;
+      }
+      if (!inStyle) {
+        if (trimmed.startsWith('<!--')) {
+          return `<span class="tok-comment">${esc(rawLine)}</span>`;
+        }
+        return esc(rawLine).replace(/(&lt;\/?[a-zA-Z0-9-]+)([\s\S]*?)(\/?&gt;)/g, (_, open, attrs, close) => {
+          const coloredAttrs = attrs.replace(/([a-zA-Z-]+)(=)(&quot;|")([^"&]*)(&quot;|")/g, '<span class="tok-attr">$1</span>$2<span class="tok-str">"$4"</span>');
+          return `<span class="tok-tag">${open}</span>${coloredAttrs}<span class="tok-tag">${close}</span>`;
+        });
+      }
+      // Inside CSS <style> block
+      if (trimmed.startsWith('/*') || trimmed.startsWith('*') || trimmed.endsWith('*/')) {
+        return `<span class="tok-comment">${esc(rawLine)}</span>`;
+      }
+      const escaped = esc(rawLine);
+      if (escaped.includes(':') && !escaped.trim().endsWith('{')) {
+        return escaped.replace(/^(\s*)([a-zA-Z0-9-]+)(\s*:\s*)([^;]+)(;?)$/, '$1<span class="tok-prop">$2</span>$3<span class="tok-val">$4</span>$5');
+      }
+      if (escaped.includes('{') || escaped.includes('}')) {
+        return escaped.replace(/^(\s*)([^{}]+)(\s*\{)/, '$1<span class="tok-sel">$2</span>$3');
+      }
+      return escaped;
+    }).join('\n') + '\n';
   };
 })(window);
