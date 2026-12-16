@@ -1,5 +1,5 @@
 /**
- * CodeQuest — Main Application Controller, Event Wiring, Confetti & Live Timers
+ * CodeQuest — Main Application Controller, Event Wiring & Live Timers
  */
 (function (global) {
   'use strict';
@@ -29,86 +29,43 @@
       this.startTimers();
     },
 
-    toast(title, detail, variant) {
+    toast(title, detail, variant, iconName) {
       const stack = document.getElementById('toast-stack');
       if (!stack) return;
+      const defaultIcon = variant === 'gold' ? 'trophy'
+        : variant === 'success' ? 'checkCircle'
+          : variant === 'warn' ? 'alertCircle'
+            : 'info';
       const el = document.createElement('div');
       el.className = 'toast' + (variant ? ` toast--${variant}` : '');
-      el.innerHTML = `<strong>${title}</strong><span>${detail || ''}</span>`;
+      el.innerHTML = `
+        <span class="toast__icon">${CQ.Icons.ui(iconName || defaultIcon, 16)}</span>
+        <div>
+          <strong>${title}</strong>
+          <span>${detail || ''}</span>
+        </div>
+      `;
       stack.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transform = 'translateY(8px)';
-        el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 4200);
-    },
-
-    celebrateConfetti() {
-      const canvas = document.getElementById('confetti-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const colors = ['#F5C451', '#7C5CFF', '#22D3EE', '#34D399', '#EC4899'];
-      const particles = Array.from({ length: 72 }, () => ({
-        x: canvas.width * (0.25 + Math.random() * 0.5),
-        y: canvas.height * 0.25,
-        vx: (Math.random() - 0.5) * 11,
-        vy: -Math.random() * 10 - 3,
-        size: 5 + Math.random() * 6,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.22,
-        life: 75 + Math.random() * 35
-      }));
-
-      let frame = 0;
-      function tick() {
-        frame++;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        let alive = 0;
-        particles.forEach((p) => {
-          if (p.life <= 0) return;
-          alive++;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.28;
-          p.rot += p.vrot;
-          p.life -= 1;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 25));
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-          ctx.restore();
-        });
-        if (alive > 0 && frame < 140) {
-          requestAnimationFrame(tick);
-        } else {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-      }
-      requestAnimationFrame(tick);
+        el.style.transform = 'translateY(4px)';
+        el.style.transition = 'opacity 180ms ease, transform 180ms ease';
+        setTimeout(() => el.remove(), 190);
+      }, 3800);
     },
 
     notifyRankOutcome(result, baseTitle) {
       if (!result || !result.awarded) return;
       if (result.reachedFirst) {
-        this.celebrateConfetti();
-        this.toast('🏆 NEW #1 CHAMPION — GRADE 10!', `+${result.awarded} XP earned! You claimed the Gold Trophy and Grade 10!`, 'gold');
+        this.toast('Rank #1 Achieved — Grade 10', `+${result.awarded} XP earned. You hold the #1 Gold Trophy spot.`, 'gold', 'trophy');
       } else if (result.enteredTop3Pct) {
-        this.celebrateConfetti();
-        this.toast('💎 TOP 3% VANGUARD UNLOCKED!', `+${result.awarded} XP! You climbed to #${result.newRank} and earned the Top 3% Bonus Award!`, 'gold');
+        this.toast('Top 3% Vanguard Unlocked', `+${result.awarded} XP earned. You reached #${result.newRank} and qualified for the Vanguard Bonus Award.`, 'gold', 'diamond');
       } else if (result.enteredTop5) {
-        this.celebrateConfetti();
-        this.toast('⭐ ENTERED TOP 5 — GRADE 9 UNLOCKED!', `+${result.awarded} XP! You jumped to Rank #${result.newRank} (Grade ${result.newGrade})!`, 'gold');
+        this.toast('Entered Top 5 — Grade 9 Unlocked', `+${result.awarded} XP earned. You moved up to Rank #${result.newRank} (Grade ${result.newGrade}).`, 'gold', 'award');
       } else if (result.rankedUp) {
-        this.celebrateConfetti();
-        this.toast(`🚀 RANK UP! #${result.oldRank} → #${result.newRank}`, `${baseTitle} (+${result.awarded} XP)`, 'success');
+        this.toast(`Moved up: #${result.oldRank} to #${result.newRank}`, `${baseTitle} (+${result.awarded} XP)`, 'success', 'trending');
       } else {
-        this.toast(baseTitle, `+${result.awarded} XP added to your Overall & Weekly standings!`, 'success');
+        this.toast(baseTitle, `+${result.awarded} XP added to your Overall and Weekly standings.`, 'success', 'checkCircle');
       }
     },
 
@@ -126,10 +83,10 @@
       if (card && me) {
         card.innerHTML = `
           <div class="sidebar-student-top">
-            ${CQ.Icons.avatar(me, 38)}
+            ${CQ.Icons.avatar(me, 32)}
             <div>
               <strong>${me.username}</strong>
-              <span>#${me.rank} · Grade ${me.grade} · ${me.totalXp.toLocaleString()} XP</span>
+              <span class="tabular">#${me.rank} · Gr ${me.grade} · ${me.totalXp.toLocaleString()} XP</span>
             </div>
           </div>
           <div class="mini-track"><div class="mini-fill" style="width:${me.levelProgressPct}%"></div></div>
@@ -150,7 +107,7 @@
       const frame = document.getElementById('project-preview-frame');
       const editor = document.getElementById('project-code-input');
       if (!frame || !editor) return;
-      frame.srcdoc = `<!DOCTYPE html><html><body style="margin:12px;background:#0f172a;">${editor.value}</body></html>`;
+      frame.srcdoc = `<!DOCTYPE html><html><body style="margin:12px;background:#0e1116;">${editor.value}</body></html>`;
     },
 
     render() {
@@ -232,11 +189,11 @@
           const res = CQ.performWeeklyReset(this.state);
           this.ui.lbTab = 'weekly';
           this.render();
-          this.celebrateConfetti();
           this.toast(
-            `Week ${res.weekNumber} Competition Started!`,
-            `Last week's Top 3 (${res.winners.map((w) => w.username).join(', ')}) archived in Hall of Fame!`,
-            'gold'
+            `Week ${res.weekNumber} Started`,
+            `Previous Top 3 (${res.winners.map((w) => w.username).join(', ')}) archived to Hall of Fame.`,
+            'gold',
+            'trophy'
           );
           return;
         }
