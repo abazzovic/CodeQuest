@@ -34,16 +34,17 @@
     const evaluated = checks.map((chk) => ({
       id: chk.id,
       label: chk.label,
-      passed: Boolean(chk.test(code))
+      passed: CQ.evaluateSandboxCheck(chk, code)
     }));
     const passedCount = evaluated.filter((c) => c.passed).length;
+    const allPassed = passedCount === checks.length;
 
     return `
-      <div class="split-sandbox" data-sandbox-key="${escapeHtml(sandboxKey)}">
+      <div class="split-sandbox ${allPassed ? 'is-sandbox-complete' : ''}" data-sandbox-key="${escapeHtml(sandboxKey)}">
         <div class="split-sandbox__bar">
           <div class="split-sandbox__bar-left">
             <span class="sandbox-label">${CQ.Icons.ui('code', 14)} ${escapeHtml(title || 'Интерактивен HTML / CSS едитор')}</span>
-            <span class="sandbox-hint">Tab вовлекува · Преглед во живо</span>
+            <span class="sandbox-hint">Tab вовлекува · Ctrl+Enter проверува</span>
           </div>
           <div class="split-sandbox__bar-right">
             <div class="preview-toggle" role="group" aria-label="Режим на преглед">
@@ -493,9 +494,10 @@
       }
 
       const canCheck = cooldownSec === 0 && draftAns !== null && draftAns !== undefined && String(draftAns).trim() !== '';
+      const stagingClass = fb ? `is-staging-feedback pose-${fb.kind === 'success' ? 'success' : fb.kind === 'error' ? 'error' : 'idle'}` : 'pose-idle';
 
       return `
-        <article class="panel-card drill-card">
+        <article class="panel-card drill-card ${stagingClass}">
           <div class="drill-card__header">
             <div class="drill-card__meta">
               <span class="eyebrow-pill">CodeQuest · ${escapeHtml(topicObj.shortName)}</span>
@@ -804,8 +806,9 @@
             const isExpanded = expandedBadgeId === ach.id;
             return `
               <article
-                class="panel-card ach-card interactive-card ${ach.unlocked ? 'is-unlocked' : 'is-locked'} ${isExpanded ? 'is-expanded' : ''}"
+                class="panel-card ach-card interactive-card card-3d ${ach.unlocked ? 'is-unlocked' : 'is-locked'} ${isExpanded ? 'is-expanded' : ''}"
                 data-toggle-badge="${ach.id}"
+                data-tilt-card="true"
                 role="button"
                 tabindex="0"
                 aria-expanded="${isExpanded ? 'true' : 'false'}"

@@ -639,7 +639,7 @@
     const checkResults = project.checks.map((chk) => ({
       id: chk.id,
       label: chk.label,
-      passed: Boolean(chk.test(code))
+      passed: CQ.evaluateSandboxCheck(chk, code)
     }));
     const allPassed = checkResults.every((r) => r.passed);
 
@@ -879,7 +879,13 @@
     } else if (q.type === 'debug') {
       isCorrect = Number(userAnswer) === q.correctLine;
     } else if (q.type === 'fill') {
-      const cleaned = String(userAnswer || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      // Postel's Law: trim whitespace, collapse spaces, strip optional trailing semicolon or surrounding quotes
+      const cleaned = String(userAnswer || '')
+        .trim()
+        .replace(/^['"`]+|['"`]+$/g, '')
+        .replace(/;+\s*$/g, '')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
       isCorrect = (q.acceptedAnswers || []).some((ans) => ans.toLowerCase() === cleaned);
     }
 
@@ -1031,6 +1037,59 @@
       explanation: q.explanation,
       accuracy: student.accuracy
     }, result);
+  };
+
+  /**
+   * Postel's Law: Liberal normalization for HTML/CSS sandbox checks.
+   * Accepts single/double quotes, extra whitespace, uppercase tags/properties,
+   * and optional trailing semicolons before closing braces.
+   */
+  CQ.normalizeCodeForCheck = function (code) {
+    return String(code || '')
+      .replace(/'/g, '"')
+      .replace(/\s*:\s*/g, ': ')
+      .replace(/\s*=\s*/g, '=')
+      .replace(/\s+/g, ' ')
+      .replace(/;\s*\}/g, ' }');
+  };
+
+  CQ.evaluateSandboxCheck = function (chk, code) {
+    if (!chk || typeof chk.test !== 'function') return false;
+    return Boolean(chk.test(code) || chk.test(CQ.normalizeCodeForCheck(code)));
+  };
+
+  /**
+   * Postel's Law: Forgiving Leaderboard search accepting partial usernames,
+   * classes ("10a", "клас 10a"), rank numbers ("#6", "6", "ранг 6"),
+   * level titles, or grade numbers ("оценка 10").
+   */
+  CQ.filterLeaderboardStudents = function (ranked, rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!q) return ranked;
+
+    // Rank pattern: "#6", "6", "ранг 6", "rank 6"
+    const rankMatch = q.match(/^(?:#|ранг\s*|rank\s*)(\d+)$/);
+    if (rankMatch) {
+      const targetRank = Number(rankMatch[1]);
+      return ranked.filter((s) => s.rank === targetRank || s.officialRank === targetRank || s.username.toLowerCase().includes(q));
+    }
+
+    // Grade pattern: "оценка 10", "grade 9"
+    const gradeMatch = q.match(/^(?:оценка|grade)\s*(\d+)$/);
+    if (gradeMatch) {
+      const targetGrade = Number(gradeMatch[1]);
+      return ranked.filter((s) => s.officialGrade === targetGrade);
+    }
+
+    // Class prefix normalization: "клас 10a" or "class 10a" -> "10a"
+    const cleanCls = q.replace(/^(?:клас|class)\s*/i, '');
+
+    return ranked.filter((s) => (
+      s.username.toLowerCase().includes(q)
+      || s.classId.toLowerCase().includes(cleanCls)
+      || s.levelTitle.toLowerCase().includes(q)
+      || String(s.rank) === q
+    ));
   };
 
   /**

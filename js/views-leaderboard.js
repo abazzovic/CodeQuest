@@ -138,7 +138,7 @@
         : `РАНГ #${rankNum} · ОЦЕНКА ${stu.officialGrade}`;
 
       return `
-        <article class="podium-card interactive-card podium-card--${placeClass} ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" role="button" tabindex="0" title="Кликни за споредба на статистика">
+        <article class="podium-card interactive-card card-3d podium-card--${placeClass} ${isMe ? 'is-me' : ''} ${isRival ? 'is-rival' : ''}" data-inspect-student="${stu.id}" data-tilt-card="true" role="button" tabindex="0" title="Кликни за споредба на статистика">
           <div class="podium-card__top">
             <span class="rank-esports-tag rank-esports-tag--${placeClass} tabular">
               ${CQ.Icons.trophy(metal, 14)} ${tagText}
@@ -220,10 +220,8 @@
   }
 
   function renderRankingsTable(ranked, uiState, state) {
-    const query = (uiState.search || '').trim().toLowerCase();
-    const filtered = query
-      ? ranked.filter((s) => s.username.toLowerCase().includes(query) || s.classId.toLowerCase().includes(query) || s.levelTitle.toLowerCase().includes(query))
-      : ranked;
+    const query = (uiState.search || '').trim();
+    const filtered = query ? CQ.filterLeaderboardStudents(ranked, query) : ranked;
 
     const showAll = uiState.showAll || Boolean(query);
     const activeId = state.activeStudentId;
@@ -356,9 +354,10 @@
                 <option value="lessons" ${sortBy === 'lessons' ? 'selected' : ''}>Решени целини</option>
               </select>
             </div>
-            <label class="search-box">
+            <label class="search-box" title="Прифаќа име, #ранг, клас (пр. 10A) или оценка · Кратенка: /">
               ${CQ.Icons.ui('search', 14)}
-              <input type="search" id="lb-search-input" placeholder="Пребарај ученик..." value="${escapeHtml(uiState.search || '')}" />
+              <input type="search" id="lb-search-input" placeholder="Име, #6, 10A..." value="${escapeHtml(uiState.search || '')}" />
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
             </label>
             <button class="btn btn--sm btn--subtle" id="btn-jump-me">Најди ме</button>
           </div>
@@ -371,9 +370,9 @@
                 <th>Ранг</th>
                 <th>Ученик <span class="th-hint">(кликни за споредба)</span></th>
                 <th>Ниво</th>
-                <th><button class="th-sort-btn ${sortBy === 'lessons' ? 'is-active' : ''}" data-sort-by="lessons">Напредок</button></th>
-                <th class="num-col"><button class="th-sort-btn ${sortBy === 'accuracy' ? 'is-active' : ''}" data-sort-by="accuracy">Точност</button></th>
-                <th class="num-col"><button class="th-sort-btn ${sortBy === 'xp' || sortBy === 'weekly' ? 'is-active' : ''}" data-sort-by="${sortBy === 'weekly' ? 'xp' : 'weekly'}">${sortBy === 'weekly' ? 'Неделни XP' : 'Вкупно XP'}</button></th>
+                <th><button class="th-sort-btn ${sortBy === 'lessons' ? 'is-active' : ''}" data-sort-by="lessons">Напредок ${sortBy === 'lessons' ? CQ.Icons.ui('arrowDown', 12) : ''}</button></th>
+                <th class="num-col"><button class="th-sort-btn ${sortBy === 'accuracy' ? 'is-active' : ''}" data-sort-by="accuracy">Точност ${sortBy === 'accuracy' ? CQ.Icons.ui('arrowDown', 12) : ''}</button></th>
+                <th class="num-col"><button class="th-sort-btn ${sortBy === 'xp' || sortBy === 'weekly' ? 'is-active' : ''}" data-sort-by="${sortBy === 'weekly' ? 'xp' : 'weekly'}">${sortBy === 'weekly' ? 'Неделни XP' : 'Вкупно XP'} ${(sortBy === 'xp' || sortBy === 'weekly') ? CQ.Icons.ui('arrowDown', 12) : ''}</button></th>
                 <th class="num-col">Оценка</th>
               </tr>
             </thead>

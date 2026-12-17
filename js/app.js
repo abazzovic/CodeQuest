@@ -161,7 +161,28 @@
       this.render();
     },
 
-    /* ---------------- Visual Feedback: Toasts, Rank-Up Banner, Floating XP & Counter ---------------- */
+    prefersReducedMotion() {
+      return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    },
+
+    /**
+     * Anticipation (60–80ms wind-up) + Pose-to-Pose checking state before major action
+     */
+    runWithAnticipation(el, callback) {
+      if (!el || this.prefersReducedMotion()) {
+        callback();
+        return;
+      }
+      el.classList.remove('is-anticipating');
+      void el.offsetWidth;
+      el.classList.add('is-anticipating');
+      setTimeout(() => {
+        el.classList.remove('is-anticipating');
+        callback();
+      }, 75);
+    },
+
+    /* ---------------- Visual Feedback: Toasts, Rank-Up Banner, Curved Arc XP & Counter ---------------- */
     toast(title, detail, variant, iconName) {
       const stack = document.getElementById('toast-stack');
       if (!stack) return;
@@ -180,9 +201,7 @@
       `;
       stack.appendChild(el);
       setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(4px)';
-        el.style.transition = 'opacity 160ms ease, transform 160ms ease';
+        el.classList.add('is-exiting');
         setTimeout(() => el.remove(), 170);
       }, 3600);
     },
@@ -190,28 +209,37 @@
     showRankUpBanner(headline, subline, variant) {
       const root = document.getElementById('rankup-banner-root');
       if (!root) return;
-      root.innerHTML = `
-        <div class="rankup-banner rankup-banner--${variant || 'accent'}" role="status">
-          <span class="rankup-banner__icon">${CQ.Icons.ui(variant === 'gold' ? 'trophy' : 'trending', 18)}</span>
-          <div class="rankup-banner__body">
-            <strong>${escapeHtml(headline)}</strong>
-            <span>${escapeHtml(subline)}</span>
+      const show = () => {
+        root.innerHTML = `
+          <div class="rankup-banner rankup-banner--${variant || 'accent'} is-celebrating" role="status">
+            <span class="rankup-banner__icon">${CQ.Icons.ui(variant === 'gold' ? 'trophy' : 'trending', 18)}</span>
+            <div class="rankup-banner__body">
+              <strong>${escapeHtml(headline)}</strong>
+              <span>${escapeHtml(subline)}</span>
+            </div>
+            <button class="icon-btn" id="btn-close-rankup" aria-label="Затвори">${CQ.Icons.ui('x', 14)}</button>
           </div>
-          <button class="icon-btn" id="btn-close-rankup" aria-label="Затвори">${CQ.Icons.ui('x', 14)}</button>
-        </div>
-      `;
-      clearTimeout(this._rankupTimer);
-      this._rankupTimer = setTimeout(() => {
-        const b = root.querySelector('.rankup-banner');
-        if (b) {
-          b.classList.add('is-leaving');
-          setTimeout(() => { root.innerHTML = ''; }, 240);
-        }
-      }, 5400);
+        `;
+        clearTimeout(this._rankupTimer);
+        this._rankupTimer = setTimeout(() => {
+          const b = root.querySelector('.rankup-banner');
+          if (b) {
+            b.classList.add('is-leaving');
+            setTimeout(() => { root.innerHTML = ''; }, 200);
+          }
+        }, 5400);
+      };
+      // Brief 70ms anticipation beat before high-value Rank Up banner enters
+      if (this.prefersReducedMotion()) show();
+      else setTimeout(show, 70);
     },
 
     animateNumber(el, fromVal, toVal, suffix) {
       if (!el || fromVal === toVal) return;
+      if (this.prefersReducedMotion()) {
+        el.textContent = toVal.toLocaleString() + (suffix || '');
+        return;
+      }
       const start = performance.now();
       const duration = 520;
       const step = (now) => {
@@ -224,41 +252,19 @@
       requestAnimationFrame(step);
     },
 
+    /**
+     * Moving in Arcs (Quadratic Bezier curve) + Anticipation wind-up + Secondary Action landing flash
+     */
     spawnFloatingXp(amount, sourceEl, oldXp, newXp) {
       if (!amount || amount <= 0) return;
-      const xpPill = document.getElementById('topbar-xp-pill');
-      const startRect = sourceEl && sourceEl.getBoundingClientRect
-        ? sourceEl.getBoundingClientRect()
-        : { left: window.innerWidth * 0.5, top: window.innerHeight * 0.45, width: 0, height: 0 };
-      const endRect = xpPill
-        ? xpPill.getBoundingClientRect()
-        : { left: window.innerWidth - 140, top: 20, width: 80, height: 24 };
 
-      const startX = startRect.left + startRect.width / 2;
-      const startY = Math.max(70, startRect.top);
-      const dx = (endRect.left + endRect.width / 2) - startX;
-      const dy = (endRect.top + endRect.height / 2) - startY;
-
-      const floater = document.createElement('div');
-      floater.className = 'floating-xp-pill tabular';
-      floater.textContent = `+${amount} XP`;
-      floater.style.left = startX + 'px';
-      floater.style.top = startY + 'px';
-      document.body.appendChild(floater);
-
-      requestAnimationFrame(() => {
-        floater.style.transform = `translate(${dx}px, ${dy}px) scale(0.78)`;
-        floater.style.opacity = '0';
-      });
-
-      setTimeout(() => {
-        floater.remove();
+      const triggerLanding = () => {
         const freshPill = document.getElementById('topbar-xp-pill');
         const freshVal = document.getElementById('topbar-xp-value');
         if (freshPill) {
-          freshPill.classList.remove('is-pulsing');
+          freshPill.classList.remove('is-pulsing', 'is-flashing');
           void freshPill.offsetWidth;
-          freshPill.classList.add('is-pulsing');
+          freshPill.classList.add('is-pulsing', 'is-flashing');
         }
         if (freshVal && typeof oldXp === 'number' && typeof newXp === 'number') {
           this.animateNumber(freshVal, oldXp, newXp, ' XP');
@@ -268,7 +274,74 @@
           void bar.offsetWidth;
           bar.classList.add('is-shimmering');
         });
-      }, 620);
+      };
+
+      if (this.prefersReducedMotion()) {
+        triggerLanding();
+        return;
+      }
+
+      const xpPill = document.getElementById('topbar-xp-pill');
+      const startRect = sourceEl && sourceEl.getBoundingClientRect
+        ? sourceEl.getBoundingClientRect()
+        : { left: window.innerWidth * 0.5, top: window.innerHeight * 0.45, width: 0, height: 0 };
+      const endRect = xpPill
+        ? xpPill.getBoundingClientRect()
+        : { left: window.innerWidth - 140, top: 20, width: 80, height: 24 };
+
+      const x0 = startRect.left + startRect.width / 2;
+      const y0 = Math.max(72, startRect.top);
+      const x2 = endRect.left + endRect.width / 2;
+      const y2 = endRect.top + endRect.height / 2;
+
+      // Quadratic Bezier control point: curves gracefully upward and laterally
+      const dx = x2 - x0;
+      const dy = y2 - y0;
+      const cx = (x0 + x2) * 0.5 + (dx >= 0 ? -Math.min(110, Math.abs(dx) * 0.25 + 45) : Math.min(110, Math.abs(dx) * 0.25 + 45));
+      const cy = Math.min(y0, y2) - Math.min(120, Math.max(48, Math.abs(dy) * 0.28));
+
+      const floater = document.createElement('div');
+      floater.className = 'floating-xp-pill tabular';
+      floater.textContent = `+${amount} XP`;
+      floater.style.left = x0 + 'px';
+      floater.style.top = y0 + 'px';
+      document.body.appendChild(floater);
+
+      // Build anticipation dip + 14-point Bezier arc keyframes
+      const frames = [
+        { transform: 'translate(-50%, -50%) scaleX(1.06) scaleY(0.92)', opacity: 0.95, offset: 0 },
+        { transform: 'translate(-50%, calc(-50% + 7px)) scaleX(1.09) scaleY(0.88)', opacity: 1, offset: 0.12 }
+      ];
+      const steps = 14;
+      for (let i = 1; i <= steps; i++) {
+        const u = i / steps;
+        // Slow-in / slow-out eased parameter along the Bezier curve
+        const t = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x2;
+        const by = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y2;
+        const relX = bx - x0;
+        const relY = by - y0;
+        const scale = 1 - 0.24 * u;
+        const opacity = u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1;
+        frames.push({
+          transform: `translate(calc(-50% + ${relX.toFixed(1)}px), calc(-50% + ${relY.toFixed(1)}px)) scale(${scale.toFixed(2)})`,
+          opacity,
+          offset: 0.12 + u * 0.88
+        });
+      }
+
+      if (typeof floater.animate === 'function') {
+        const anim = floater.animate(frames, { duration: 640, easing: 'linear', fill: 'forwards' });
+        anim.onfinish = () => {
+          floater.remove();
+          triggerLanding();
+        };
+      } else {
+        setTimeout(() => {
+          floater.remove();
+          triggerLanding();
+        }, 620);
+      }
     },
 
     notifyRankOutcome(result, baseTitle, sourceEl) {
@@ -364,9 +437,10 @@
         const prevMap = this.ui.sandboxPrevPassed[sandboxKey] || {};
         const nextMap = {};
         let passedCount = 0;
+        let newlyPassed = false;
 
         spec.checks.forEach((chk) => {
-          const passed = Boolean(chk.test(code));
+          const passed = CQ.evaluateSandboxCheck(chk, code);
           nextMap[chk.id] = passed;
           if (passed) passedCount += 1;
 
@@ -379,6 +453,7 @@
               iconSpan.innerHTML = passed ? CQ.Icons.ui('checkCircle', 14) : CQ.Icons.ui('circle', 13);
             }
             if (isLiveTyping && passed && !wasPassed) {
+              newlyPassed = true;
               li.classList.remove('chk-pop');
               void li.offsetWidth;
               li.classList.add('chk-pop');
@@ -387,9 +462,25 @@
         });
 
         this.ui.sandboxPrevPassed[sandboxKey] = nextMap;
+        const allDone = passedCount === spec.checks.length;
         if (countEl) {
           countEl.textContent = `${passedCount}/${spec.checks.length} поминати`;
-          countEl.classList.toggle('is-all-done', passedCount === spec.checks.length);
+          countEl.classList.toggle('is-all-done', allDone);
+          if (newlyPassed) {
+            countEl.classList.remove('goal-count-pop');
+            void countEl.offsetWidth;
+            countEl.classList.add('goal-count-pop');
+          }
+        }
+        // Staging the Focus + Secondary Action when sandbox goals pass
+        const sbRoot = checksBox.closest('.split-sandbox');
+        if (sbRoot) sbRoot.classList.toggle('is-sandbox-complete', allDone);
+        if (newlyPassed) {
+          document.querySelectorAll('.progress-fill, .mini-fill').forEach((bar) => {
+            bar.classList.remove('is-shimmering');
+            void bar.offsetWidth;
+            bar.classList.add('is-shimmering');
+          });
         }
       }
     },
@@ -485,13 +576,29 @@
       }
     },
 
+    closeInspectDrawer() {
+      const backdrop = document.getElementById('inspect-backdrop');
+      if (backdrop && !this.prefersReducedMotion()) {
+        backdrop.classList.add('is-closing');
+        document.body.classList.remove('has-focus-overlay');
+        setTimeout(() => {
+          this.ui.inspectStudentId = null;
+          this.renderInspectDrawer();
+        }, 160);
+      } else {
+        this.ui.inspectStudentId = null;
+        this.renderInspectDrawer();
+      }
+    },
+
     renderInspectDrawer() {
       const root = document.getElementById('inspect-drawer-root');
       if (!root) return;
       root.innerHTML = CQ.renderInspectDrawer(this.state, this.ui);
+      document.body.classList.toggle('has-focus-overlay', Boolean(this.ui.inspectStudentId));
     },
 
-    render() {
+    render(animateView) {
       this.renderTopbar();
       const root = document.getElementById('app-main');
       if (!root) return;
@@ -505,6 +612,12 @@
         root.innerHTML = CQ.renderLeaderboardView(this.state, this.ui);
       } else if (this.ui.view === 'profile') {
         root.innerHTML = CQ.renderProfileView(this.state, this.ui);
+      }
+
+      if (animateView && !this.prefersReducedMotion()) {
+        root.classList.remove('view-enter');
+        void root.offsetWidth;
+        root.classList.add('view-enter');
       }
 
       this.renderInspectDrawer();
@@ -524,8 +637,7 @@
           if (closeInsp.id === 'inspect-backdrop' && e.target !== closeInsp) {
             // allow inner clicks
           } else {
-            this.ui.inspectStudentId = null;
-            this.renderInspectDrawer();
+            this.closeInspectDrawer();
             if (!closeInsp.getAttribute('data-nav')) return;
           }
         }
@@ -603,10 +715,10 @@
           return;
         }
 
-        // Check Drill answer ("Провери одговор")
+        // Check Drill answer ("Провери одговор") with brief anticipation wind-up
         const checkBtn = e.target.closest('#btn-check-drill');
-        if (checkBtn) {
-          this.checkCurrentDrillAnswer(checkBtn);
+        if (checkBtn && !checkBtn.disabled) {
+          this.runWithAnticipation(checkBtn, () => this.checkCurrentDrillAnswer(checkBtn));
           return;
         }
 
@@ -656,15 +768,17 @@
           return;
         }
 
-        // Claim Daily Quest
+        // Claim Daily Quest with brief anticipation
         const claimTaskEl = e.target.closest('[data-claim-task]');
         if (claimTaskEl) {
           const claimTaskId = claimTaskEl.getAttribute('data-claim-task');
-          const res = CQ.claimDailyTask(this.state, claimTaskId);
-          this.render();
-          if (res.status === 'claimed') {
-            this.notifyRankOutcome(res, `Завршена дневна мисија: ${res.task.title}`, claimTaskEl);
-          }
+          this.runWithAnticipation(claimTaskEl, () => {
+            const res = CQ.claimDailyTask(this.state, claimTaskId);
+            this.render();
+            if (res.status === 'claimed') {
+              this.notifyRankOutcome(res, `Завршена дневна мисија: ${res.task.title}`, claimTaskEl);
+            }
+          });
           return;
         }
 
@@ -679,11 +793,12 @@
           return;
         }
 
-        // Top-level 4-tab navigation
+        // Top-level 4-tab navigation with crisp view transition
         const nav = target.getAttribute('data-nav');
         if (nav) {
+          const changed = this.ui.view !== nav;
           this.ui.view = nav;
-          this.render();
+          this.render(changed);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
@@ -795,22 +910,24 @@
           return;
         }
 
-        // Verify Practical Project
+        // Verify Practical Project with brief anticipation wind-up
         if (target.id === 'btn-verify-project') {
           const projId = target.getAttribute('data-project-id');
-          const key = 'project:' + projId;
-          const editor = document.getElementById('editor-' + key);
-          const code = editor ? editor.value : '';
-          this.ui.sandboxDrafts[key] = code;
-          const res = CQ.verifyProject(this.state, projId, code);
-          this.render();
-          if (res.status === 'completed') {
-            this.notifyRankOutcome(res, 'Практичниот проект е успешно завршен!', target);
-          } else if (res.status === 'already_done') {
-            this.toast('Сите проверки поминаа', 'Проектот е веќе признаен (Режим за повторување).', 'info');
-          } else {
-            this.toast('Непоминати проверки', 'Пополни ги преостанатите барања во листата Автоматски проверки.', 'warn');
-          }
+          this.runWithAnticipation(target, () => {
+            const key = 'project:' + projId;
+            const editor = document.getElementById('editor-' + key);
+            const code = editor ? editor.value : '';
+            this.ui.sandboxDrafts[key] = code;
+            const res = CQ.verifyProject(this.state, projId, code);
+            this.render();
+            if (res.status === 'completed') {
+              this.notifyRankOutcome(res, 'Практичниот проект е успешно завршен!', target);
+            } else if (res.status === 'already_done') {
+              this.toast('Сите проверки поминаа', 'Проектот е веќе признаен (Режим за повторување).', 'info');
+            } else {
+              this.toast('Непоминати проверки', 'Пополни ги преостанатите барања во листата Автоматски проверки.', 'warn');
+            }
+          });
         }
       });
 
@@ -906,6 +1023,14 @@
           return;
         }
 
+        // Ctrl/Cmd+Enter inside Live Sandbox verifies project immediately (Jakob's Law)
+        if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-sandbox-editor') && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          const verifyBtn = document.getElementById('btn-verify-project');
+          if (verifyBtn) verifyBtn.click();
+          return;
+        }
+
         // Enter inside fill-in-the-blank input submits directly
         if (e.target && e.target.id === 'drill-fill-input' && e.key === 'Enter') {
           e.preventDefault();
@@ -915,13 +1040,23 @@
         }
 
         if (e.key === 'Escape' && this.ui.inspectStudentId) {
-          this.ui.inspectStudentId = null;
-          this.renderInspectDrawer();
+          this.closeInspectDrawer();
           return;
         }
 
         const tag = e.target && e.target.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        // Familiar '/' shortcut focuses Leaderboard search (Jakob's Law)
+        if (e.key === '/' && this.ui.view === 'leaderboard' && !this.ui.inspectStudentId) {
+          const searchEl = document.getElementById('lb-search-input');
+          if (searchEl) {
+            e.preventDefault();
+            searchEl.focus();
+            searchEl.select();
+            return;
+          }
+        }
 
         if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button') {
           e.preventDefault();
@@ -971,6 +1106,33 @@
               this.render();
             }
           }
+        }
+      });
+
+      // Solid Drawing in 3D: subtle pointer micro-tilt on Podium & Badge cards (skipped on reduced-motion)
+      let activeTiltCard = null;
+      document.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || this.prefersReducedMotion()) return;
+        const card = e.target && e.target.closest ? e.target.closest('[data-tilt-card="true"]') : null;
+        if (activeTiltCard && activeTiltCard !== card) {
+          activeTiltCard.style.removeProperty('--tilt-x');
+          activeTiltCard.style.removeProperty('--tilt-y');
+          activeTiltCard = null;
+        }
+        if (!card) return;
+        activeTiltCard = card;
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
+        const py = (e.clientY - r.top) / Math.max(1, r.height) - 0.5;
+        card.style.setProperty('--tilt-x', (-py * 6.5).toFixed(2) + 'deg');
+        card.style.setProperty('--tilt-y', (px * 6.5).toFixed(2) + 'deg');
+      });
+
+      document.addEventListener('pointerout', (e) => {
+        if (activeTiltCard && (!e.relatedTarget || !activeTiltCard.contains(e.relatedTarget))) {
+          activeTiltCard.style.removeProperty('--tilt-x');
+          activeTiltCard.style.removeProperty('--tilt-y');
+          activeTiltCard = null;
         }
       });
     },
