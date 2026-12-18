@@ -3553,7 +3553,421 @@ body.has-focus-overlay .page-container {
   align-items: center;
 }
 
+/* ==========================================================================
+   INTERACTIVE SVG MASCOT ("БИТ") — 60FPS TRANSFORM/OPACITY POSE SYSTEM
+   States: idle | typing | thinking | celebrating | shy | peek
+   ========================================================================== */
+:root {
+  --mascot-shell: #1c212e;
+  --mascot-stroke: #475569;
+  --mascot-hand: #232a3b;
+  --mascot-accent: #151922;
+}
+
+[data-theme="light"] {
+  --mascot-shell: #f1f5f9;
+  --mascot-stroke: #64748b;
+  --mascot-hand: #e2e8f0;
+  --mascot-accent: #cbd5e1;
+}
+
+.cq-mascot {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  user-select: none;
+}
+
+.cq-mascot .m-body,
+.cq-mascot .m-head,
+.cq-mascot .m-hand-l,
+.cq-mascot .m-hand-r,
+.cq-mascot .m-pupils,
+.cq-mascot .m-eyes-normal,
+.cq-mascot .m-shadow,
+.cq-mascot .m-pad,
+.cq-mascot .m-sparkles,
+.cq-mascot .m-thought {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 240ms var(--ease-spring), opacity 180ms var(--ease-out-expo);
+}
+
+/* Default visibility of contextual sub-elements */
+.cq-mascot .m-eyes-happy,
+.cq-mascot .m-mouth-happy,
+.cq-mascot .m-sparkles,
+.cq-mascot .m-thought,
+.cq-mascot .m-pad {
+  opacity: 0;
+}
+
+/* Smooth pupil tracking via CSS variables */
+.cq-mascot .m-pupils {
+  transform: translate(var(--eye-x, 0px), var(--eye-y, 0px));
+  transition: transform 90ms ease-out;
+}
+
+/* Periodic natural eye blink */
+.cq-mascot .m-eyes-normal {
+  animation: mascotBlink 4.6s ease-in-out infinite;
+}
+
+@keyframes mascotBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+}
+
+/* --- POSE 1: IDLE (gentle breathing bob & subtle floating hands) --- */
+.mascot--idle .m-body {
+  animation: mascotIdleBob 3.2s ease-in-out infinite;
+}
+
+.mascot--idle .m-shadow {
+  animation: mascotShadowBob 3.2s ease-in-out infinite;
+}
+
+.mascot--idle .m-hand-l { animation: mascotHandFloat 3.2s ease-in-out infinite 0.2s; }
+.mascot--idle .m-hand-r { animation: mascotHandFloat 3.2s ease-in-out infinite 0.6s; }
+
+@keyframes mascotIdleBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes mascotShadowBob {
+  0%, 100% { transform: scaleX(1); opacity: 0.16; }
+  50% { transform: scaleX(0.88); opacity: 0.10; }
+}
+
+@keyframes mascotHandFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+/* --- POSE 2: TYPING (lean forward, rapid hand tap on mini code-pad, scanning eyes) --- */
+.mascot--typing .m-head {
+  transform: translateY(2px) rotate(2deg);
+}
+
+.mascot--typing .m-pad {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.mascot--typing .m-hand-l {
+  transform: translate(16px, 4px) rotate(12deg);
+  animation: mascotTapL 240ms ease-in-out infinite alternate;
+}
+
+.mascot--typing .m-hand-r {
+  transform: translate(-16px, 4px) rotate(-12deg);
+  animation: mascotTapR 240ms ease-in-out infinite alternate 120ms;
+}
+
+.mascot--typing .m-pupils {
+  animation: mascotEyeScan 1.1s ease-in-out infinite alternate;
+}
+
+.mascot--typing .m-led {
+  fill: #06B6D4;
+}
+
+@keyframes mascotTapL {
+  from { transform: translate(16px, 3px) rotate(8deg); }
+  to { transform: translate(16px, 7px) rotate(16deg); }
+}
+
+@keyframes mascotTapR {
+  from { transform: translate(-16px, 3px) rotate(-8deg); }
+  to { transform: translate(-16px, 7px) rotate(-16deg); }
+}
+
+@keyframes mascotEyeScan {
+  from { transform: translate(-2.4px, 1.5px); }
+  to { transform: translate(2.4px, 1.5px); }
+}
+
+/* --- POSE 3: THINKING (head tilt, hand to chin, pulsing thought dots) --- */
+.mascot--thinking .m-head {
+  transform: rotate(-7deg) translateY(-1px);
+}
+
+.mascot--thinking .m-hand-r {
+  transform: translate(-17px, -11px) rotate(-28deg);
+}
+
+.mascot--thinking .m-hand-l {
+  transform: translate(5px, 2px);
+}
+
+.mascot--thinking .m-pupils {
+  transform: translate(2px, -2px);
+}
+
+.mascot--thinking .m-thought {
+  opacity: 1;
+}
+
+.mascot--thinking .m-dot-1 { animation: thoughtPulse 1.2s ease-in-out infinite 0s; }
+.mascot--thinking .m-dot-2 { animation: thoughtPulse 1.2s ease-in-out infinite 0.2s; }
+.mascot--thinking .m-dot-3 { animation: thoughtPulse 1.2s ease-in-out infinite 0.4s; }
+
+.mascot--thinking .m-led { fill: #F59E0B; }
+
+@keyframes thoughtPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+/* --- POSE 4: CELEBRATING (squash & stretch jump, happy curved eyes, sparkle burst) --- */
+.mascot--celebrating .m-body {
+  animation: mascotJumpCelebrate 780ms var(--ease-spring) 2;
+}
+
+.mascot--celebrating .m-eyes-normal,
+.mascot--celebrating .m-mouth-idle {
+  opacity: 0;
+  animation: none;
+}
+
+.mascot--celebrating .m-eyes-happy,
+.mascot--celebrating .m-mouth-happy {
+  opacity: 1;
+}
+
+.mascot--celebrating .m-hand-l {
+  transform: translate(-3px, -18px) rotate(-32deg);
+}
+
+.mascot--celebrating .m-hand-r {
+  transform: translate(3px, -18px) rotate(32deg);
+}
+
+.mascot--celebrating .m-sparkles {
+  opacity: 1;
+  animation: mascotSparklePop 680ms var(--ease-out-expo) forwards;
+}
+
+.mascot--celebrating .m-led { fill: #10B981; }
+
+@keyframes mascotJumpCelebrate {
+  0%   { transform: translateY(0) scaleX(1) scaleY(1); }
+  18%  { transform: translateY(3px) scaleX(1.07) scaleY(0.91); }
+  48%  { transform: translateY(-9px) scaleX(0.95) scaleY(1.06); }
+  76%  { transform: translateY(1px) scaleX(1.03) scaleY(0.97); }
+  100% { transform: translateY(0) scaleX(1) scaleY(1); }
+}
+
+@keyframes mascotSparklePop {
+  0%   { opacity: 0; transform: scale(0.65); }
+  40%  { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0.9; transform: scale(1); }
+}
+
+/* --- POSE 5: SHY & PEEK (Login password privacy — hands cover visor eyes / peek with one eye) --- */
+.mascot--shy .m-head {
+  transform: translateY(2px);
+}
+
+.mascot--shy .m-hand-l {
+  transform: translate(17px, -25px) rotate(14deg);
+}
+
+.mascot--shy .m-hand-r {
+  transform: translate(-17px, -25px) rotate(-14deg);
+}
+
+.mascot--shy .m-led { fill: #6366F1; }
+
+.mascot--peek .m-head {
+  transform: rotate(3deg) translateY(1px);
+}
+
+.mascot--peek .m-hand-l {
+  transform: translate(17px, -25px) rotate(14deg);
+}
+
+.mascot--peek .m-hand-r {
+  transform: translate(-14px, -13px) rotate(-22deg);
+}
+
+.mascot--peek .m-pupils {
+  transform: translate(2px, 1px);
+}
+
+.mascot--peek .m-led { fill: #06B6D4; }
+
+/* Auth Card Mascot Stage */
+.auth-mascot-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+
+.auth-mascot-caption {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-mascot-name {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-text);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.auth-mascot-caption p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+/* Floating Mentor Companion Dock (bottom-left — never collides with toasts or code) */
+.mentor-dock {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 310px;
+  pointer-events: none;
+}
+
+.mentor-dock > * {
+  pointer-events: auto;
+}
+
+.mentor-avatar-trigger {
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 180ms var(--ease-spring), border-color 150ms ease;
+}
+
+.mentor-avatar-trigger:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+}
+
+.mentor-bubble {
+  order: 2;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  animation: revealFade 220ms var(--ease-out-expo);
+}
+
+.mentor-bubble--success { border-left-color: var(--emerald); }
+.mentor-bubble--warn { border-left-color: var(--amber); }
+
+.mentor-bubble__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+
+.mentor-bubble__name {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.mentor-min-btn {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mentor-min-btn:hover { background: var(--bg-elev); color: var(--text); }
+
+.mentor-bubble__text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.mentor-mini-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  transition: transform 180ms var(--ease-spring), border-color 150ms ease;
+}
+
+.mentor-mini-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.mentor-mini-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
+
+.rival-alert__mascot {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.rankup-banner__mascot {
+  background: transparent !important;
+  width: 40px;
+  height: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cq-mascot * {
+    animation: none !important;
+  }
+  .auth-xp-bob {
+    animation: none !important;
+  }
+}
+
 /* ======================== RESPONSIVE ======================== */
+@media (max-width: 760px) {
+  .mentor-dock { bottom: 12px; left: 12px; max-width: calc(100vw - 24px); }
+  .mentor-bubble { display: none; }
+}
 @media (max-width: 900px) {
   .auth-split { grid-template-columns: 1fr; gap: 24px; }
   .auth-gate { align-items: flex-start; padding: 56px 16px 36px; }

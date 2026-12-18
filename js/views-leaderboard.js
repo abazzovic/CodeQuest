@@ -61,7 +61,7 @@
     return `
       <section class="rival-alert" aria-label="Известување за ривал">
         <div class="rival-alert__left">
-          <span class="rival-alert__icon">${CQ.Icons.ui('target', 16)}</span>
+          <span class="rival-alert__mascot">${CQ.Mascot ? CQ.Mascot.renderSvg({ state: 'idle', size: 38 }) : CQ.Icons.ui('target', 16)}</span>
           <p class="tabular">
             <strong>Близу си до престигнување:</strong> Само <strong>${xpToNextRank.toLocaleString()} XP</strong> зад
             <strong>${escapeHtml(above.username)}</strong> за <strong>Ранг #${above.rank}</strong> — ${escapeHtml(quickTip)}

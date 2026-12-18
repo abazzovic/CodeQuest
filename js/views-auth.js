@@ -57,6 +57,25 @@
     const showLoginPass = Boolean(auth.showLoginPass);
     const showRegPass = Boolean(auth.showRegPass);
 
+    let mascotState = auth.mascotState || 'idle';
+    if (auth.successState) mascotState = 'celebrating';
+    else if (auth.passFocused) mascotState = (mode === 'login' ? showLoginPass : showRegPass) ? 'peek' : 'shy';
+    else if (auth.error) mascotState = 'thinking';
+
+    const mascotLine = mascotState === 'celebrating'
+      ? 'Одлично! Влегуваме во CodeQuest!'
+      : mascotState === 'shy'
+        ? 'Не гледам — твојата лозинка е приватна.'
+        : mascotState === 'peek'
+          ? 'Само ѕиркам дали е точно напишана...'
+          : mascotState === 'thinking'
+            ? 'Провери ги полињата и обиди се повторно.'
+            : mascotState === 'typing'
+              ? 'Одлично корисничко име!'
+              : mode === 'signup'
+                ? 'Подготвен за твојот нов профил?'
+                : 'Добредојде! Најави се и продолжи со вежбање.';
+
     return `
       <div class="auth-gate ${auth.exiting ? 'is-exiting' : ''}" id="auth-gate" role="main">
         <div class="auth-topbar-util">
@@ -129,6 +148,15 @@
           <!-- RIGHT PANEL: Sleek Auth Card -->
           <section class="auth-form-panel" aria-label="Најава или регистрација">
             <div class="auth-card ${auth.shake ? 'is-shaking' : ''}" id="auth-card">
+              <!-- Expressive CodeQuest Mentor Mascot Header -->
+              <div class="auth-mascot-stage" id="auth-mascot-stage">
+                ${CQ.Mascot ? CQ.Mascot.renderSvg({ state: mascotState, size: 74, id: 'auth-mascot-svg' }) : ''}
+                <div class="auth-mascot-caption">
+                  <span class="auth-mascot-name">Бит · CodeQuest Ментор</span>
+                  <p id="auth-mascot-line">${escapeHtml(mascotLine)}</p>
+                </div>
+              </div>
+
               <div class="auth-segmented" role="tablist" aria-label="Режим на автентикација">
                 <button type="button" class="auth-seg-btn ${mode === 'login' ? 'is-active' : ''}" data-auth-mode="login" role="tab" aria-selected="${mode === 'login'}">
                   ${CQ.Icons.ui('user', 14)} Најава

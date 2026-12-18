@@ -51,7 +51,14 @@
         error: '',
         shake: false,
         successState: false,
-        exiting: false
+        exiting: false,
+        passFocused: false,
+        mascotState: 'idle'
+      },
+      mentor: {
+        state: 'idle',
+        message: '',
+        highlight: ''
       }
     },
 
@@ -122,6 +129,7 @@
         };
         this.render();
         this.notifyRankOutcome(res, 'Успешно решена задача', sourceEl);
+        this.setMentorState('celebrating', `Браво! +${res.awarded} XP заклучени на твојот профил.`, { highlight: 'success', autoResetMs: 3200 });
         if (res.comboStreak >= 2) {
           const comboEl = document.getElementById('combo-streak-pill');
           if (comboEl) {
@@ -157,6 +165,7 @@
           similarQueued
         };
         this.render();
+        this.setMentorState('thinking', `Помош: ${res.hint || 'Прочитај го објаснувањето и обиди се со сличната задача!'}`, { highlight: 'warn', autoResetMs: 6500 });
         if (res.cooldownActivated) {
           this.toast('Кратка пауза за размислување', 'Прочитај го објаснувањето и помошта пред следниот обид (8с).', 'warn');
         }
@@ -224,13 +233,85 @@
       }, 3600);
     },
 
+    /* ---------------- Mascot Companion & Auth Mascot Reactivity ---------------- */
+    getDefaultMentorMessage() {
+      if (this.ui.view === 'learn' && this.ui.learnTab === 'projects') {
+        return 'Подготвен за чист HTML & CSS код?';
+      }
+      if (this.ui.view === 'learn') {
+        return 'Анализирај внимателно — 1. обид носи бонус XP!';
+      }
+      if (this.ui.view === 'leaderboard') {
+        return 'Кликни на ученик за споредба или постави ривал!';
+      }
+      if (this.ui.view === 'profile') {
+        return 'Кликни на беџ за да ги видиш условите за отклучување.';
+      }
+      return 'Избери тема по Информатика и освои нови XP!';
+    },
+
+    renderMentorCompanion() {
+      const root = document.getElementById('mentor-companion-root');
+      if (!root || !CQ.Mascot) return;
+      if (!CQ.isAuthenticated(this.state)) {
+        root.innerHTML = '';
+        return;
+      }
+      root.innerHTML = CQ.Mascot.renderCompanion({
+        state: this.ui.mentor.state || 'idle',
+        message: this.ui.mentor.message || this.getDefaultMentorMessage(),
+        highlight: this.ui.mentor.highlight || '',
+        minimized: Boolean(this.state.mentorMinimized)
+      });
+    },
+
+    setMentorState(pose, message, opts) {
+      const o = opts || {};
+      clearTimeout(this._mentorResetTimer);
+      this.ui.mentor.state = pose || 'idle';
+      this.ui.mentor.message = message || this.getDefaultMentorMessage();
+      this.ui.mentor.highlight = o.highlight || '';
+
+      // Fast live DOM update without re-rendering whole page
+      const svg = document.getElementById('companion-mascot-svg');
+      const textEl = document.querySelector('#mentor-companion-root .mentor-bubble__text');
+      const bubbleEl = document.querySelector('#mentor-companion-root .mentor-bubble');
+      if (svg) {
+        svg.className.baseVal = `cq-mascot mascot--${this.ui.mentor.state}`;
+      }
+      if (textEl) {
+        textEl.textContent = this.ui.mentor.message;
+      }
+      if (bubbleEl) {
+        bubbleEl.className = 'mentor-bubble' + (this.ui.mentor.highlight ? ` mentor-bubble--${this.ui.mentor.highlight}` : '');
+      }
+      if (!svg) this.renderMentorCompanion();
+
+      if (o.autoResetMs) {
+        this._mentorResetTimer = setTimeout(() => {
+          this.setMentorState('idle', this.getDefaultMentorMessage(), { highlight: '' });
+        }, o.autoResetMs);
+      }
+    },
+
+    updateAuthMascotLive(pose, line, eyeX, eyeY) {
+      const svg = document.getElementById('auth-mascot-svg');
+      const lineEl = document.getElementById('auth-mascot-line');
+      if (svg) {
+        if (pose) svg.className.baseVal = `cq-mascot mascot--${pose}`;
+        if (typeof eyeX === 'number') svg.style.setProperty('--eye-x', eyeX.toFixed(2) + 'px');
+        if (typeof eyeY === 'number') svg.style.setProperty('--eye-y', eyeY.toFixed(2) + 'px');
+      }
+      if (lineEl && line) lineEl.textContent = line;
+    },
+
     showRankUpBanner(headline, subline, variant) {
       const root = document.getElementById('rankup-banner-root');
       if (!root) return;
       const show = () => {
         root.innerHTML = `
           <div class="rankup-banner rankup-banner--${variant || 'accent'} is-celebrating" role="status">
-            <span class="rankup-banner__icon">${CQ.Icons.ui(variant === 'gold' ? 'trophy' : 'trending', 18)}</span>
+            <span class="rankup-banner__icon rankup-banner__mascot">${CQ.Mascot ? CQ.Mascot.renderSvg({ state: 'celebrating', size: 38 }) : CQ.Icons.ui(variant === 'gold' ? 'trophy' : 'trending', 18)}</span>
             <div class="rankup-banner__body">
               <strong>${escapeHtml(headline)}</strong>
               <span>${escapeHtml(subline)}</span>
@@ -247,7 +328,6 @@
           }
         }, 5400);
       };
-      // Brief 70ms anticipation beat before high-value Rank Up banner enters
       if (this.prefersReducedMotion()) show();
       else setTimeout(show, 70);
     },
@@ -499,6 +579,11 @@
             void bar.offsetWidth;
             bar.classList.add('is-shimmering');
           });
+          if (allDone) {
+            this.setMentorState('celebrating', 'Чист код! Сите проверки поминаа — кликни за +XP!', { highlight: 'success', autoResetMs: 3600 });
+          } else {
+            this.setMentorState('celebrating', `Одлично! Помина ${passedCount} од ${spec.checks.length} цели.`, { highlight: 'success', autoResetMs: 2200 });
+          }
         }
       }
     },
@@ -744,6 +829,7 @@
       }
 
       this.renderInspectDrawer();
+      this.renderMentorCompanion();
     },
 
     /* ---------------- Global Events & Keyboard Shortcuts ---------------- */
@@ -753,6 +839,14 @@
         if (this.ui.userMenuOpen && !e.target.closest('.user-menu-wrap')) {
           this.ui.userMenuOpen = false;
           this.renderTopbar();
+        }
+
+        // Toggle Mentor Companion minimized state (distraction-free mode)
+        if (e.target.closest('[data-toggle-mentor]')) {
+          this.state.mentorMinimized = !this.state.mentorMinimized;
+          CQ.saveState(this.state);
+          this.renderMentorCompanion();
+          return;
         }
 
         // Toggle user avatar dropdown in topbar
@@ -913,6 +1007,11 @@
             CQ.saveState(this.state);
           }
           this.render();
+          if (this.ui.drillHintOpen) {
+            const sess = this.ui.drillSession;
+            const curQ = sess && (CQ.DRILL_QUESTIONS || []).find((x) => x.id === sess.queue[sess.index]);
+            this.setMentorState('thinking', curQ ? `Мала помош: ${curQ.hint}` : 'Размисли чекор по чекор!', { highlight: 'warn', autoResetMs: 5500 });
+          }
           return;
         }
 
@@ -978,6 +1077,7 @@
             this.render();
             if (res.status === 'claimed') {
               this.notifyRankOutcome(res, `Завршена дневна мисија: ${res.task.title}`, claimTaskEl);
+              this.setMentorState('celebrating', `Мисијата е освоена! +${res.awarded} XP!`, { highlight: 'success', autoResetMs: 3200 });
             }
           });
           return;
@@ -999,6 +1099,11 @@
         if (nav) {
           const changed = this.ui.view !== nav;
           this.ui.view = nav;
+          if (changed) {
+            this.ui.mentor.state = 'idle';
+            this.ui.mentor.message = this.getDefaultMentorMessage();
+            this.ui.mentor.highlight = '';
+          }
           this.render(changed);
           window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
@@ -1125,6 +1230,7 @@
             this.render();
             if (res.status === 'completed') {
               this.notifyRankOutcome(res, 'Практичниот проект е успешно завршен!', target);
+              this.setMentorState('celebrating', `Чист код! Проектот донесе +${res.awarded} XP!`, { highlight: 'success', autoResetMs: 3600 });
             } else if (res.status === 'already_done') {
               this.toast('Сите проверки поминаа', 'Проектот е веќе признаен (Режим за повторување).', 'info');
             } else {
@@ -1171,6 +1277,8 @@
         if (e.target && e.target.id === 'auth-login-id') {
           this.ui.auth.loginId = e.target.value;
           this.ui.auth.error = '';
+          const eyeX = Math.max(-2.8, Math.min(2.8, (e.target.value.length / 18) * 5.6 - 2.8));
+          this.updateAuthMascotLive('typing', 'Одлично, продолжи со внесување...', eyeX, 1.5);
           return;
         }
         if (e.target && e.target.id === 'auth-login-pass') {
@@ -1186,6 +1294,7 @@
         if (e.target && e.target.id === 'auth-reg-username') {
           this.ui.auth.regUsername = e.target.value;
           this.ui.auth.error = '';
+          const eyeX = Math.max(-2.8, Math.min(2.8, (e.target.value.length / 16) * 5.6 - 2.8));
           // Live availability & live avatar initials update without re-rendering input!
           const avail = CQ.checkUsernameAvailability(this.state, e.target.value);
           const statusEl = document.getElementById('auth-username-status');
@@ -1202,6 +1311,12 @@
               avatarSeed: this.ui.auth.regAvatarSeed
             }, 52);
           }
+          this.updateAuthMascotLive(
+            avail.status === 'taken' ? 'thinking' : 'typing',
+            avail.status === 'taken' ? 'Тоа име е зафатено — пробај друго!' : 'Одличен избор на корисничко име!',
+            eyeX,
+            1.5
+          );
           return;
         }
 
@@ -1209,6 +1324,7 @@
           this.ui.drillAnswerDraft = e.target.value;
           const btn = document.getElementById('btn-check-drill');
           if (btn) btn.disabled = e.target.value.trim() === '';
+          this.setMentorState('typing', 'Одлично — пишуваш код во живо!', { autoResetMs: 1100 });
           return;
         }
 
@@ -1237,6 +1353,35 @@
             }
           }
           this.syncSandbox(key, true);
+          this.setMentorState('typing', 'Одлично темпо — го проверувам твојот CSS во живо...', { autoResetMs: 1100 });
+        }
+      });
+
+      // Auth Gate Password Shy / Peek reactivity on focusin / focusout
+      document.addEventListener('focusin', (e) => {
+        if (e.target && (e.target.id === 'auth-login-pass' || e.target.id === 'auth-reg-pass')) {
+          this.ui.auth.passFocused = true;
+          const isShown = e.target.id === 'auth-login-pass' ? this.ui.auth.showLoginPass : this.ui.auth.showRegPass;
+          this.updateAuthMascotLive(
+            isShown ? 'peek' : 'shy',
+            isShown ? 'Само ѕиркам дали е точно напишана...' : 'Не гледам — твојата лозинка е приватна.',
+            0,
+            0
+          );
+        } else if (e.target && (e.target.id === 'auth-login-id' || e.target.id === 'auth-reg-username')) {
+          this.ui.auth.passFocused = false;
+          this.updateAuthMascotLive('idle', 'Внеси го твоето корисничко име.', 0, 1.2);
+        }
+      });
+
+      document.addEventListener('focusout', (e) => {
+        if (e.target && (e.target.id === 'auth-login-pass' || e.target.id === 'auth-reg-pass')) {
+          const nextEl = e.relatedTarget;
+          if (nextEl && nextEl.closest && nextEl.closest('[data-toggle-pass]')) return;
+          this.ui.auth.passFocused = false;
+          if (!this.ui.auth.successState) {
+            this.updateAuthMascotLive('idle', 'Подготвен за најава!', 0, 0);
+          }
         }
       });
 
@@ -1392,10 +1537,23 @@
         }
       });
 
-      // Solid Drawing in 3D: subtle pointer micro-tilt on Podium & Badge cards (skipped on reduced-motion)
+      // Solid Drawing in 3D: subtle pointer micro-tilt + Auth Mascot smooth pupil tracking
       let activeTiltCard = null;
       document.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse' || this.prefersReducedMotion()) return;
+
+        // Subtle pupil tracking on Auth Gate when not covering eyes
+        const authSvg = document.getElementById('auth-mascot-svg');
+        if (authSvg && !this.ui.auth.passFocused && !this.ui.auth.successState) {
+          const r = authSvg.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
+          const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 220));
+          authSvg.style.setProperty('--eye-x', (dx * 3).toFixed(2) + 'px');
+          authSvg.style.setProperty('--eye-y', (dy * 2).toFixed(2) + 'px');
+        }
+
         const card = e.target && e.target.closest ? e.target.closest('[data-tilt-card="true"]') : null;
         if (activeTiltCard && activeTiltCard !== card) {
           activeTiltCard.style.removeProperty('--tilt-x');
