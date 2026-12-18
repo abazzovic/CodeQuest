@@ -3,61 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CodeQuest – Интерактивна образовна апликација за вежбање и утврдување на знаењата по информатика преку методот Drill and Practice</title>
-  <meta name="description" content="CodeQuest — интерактивна образовна Drill and Practice апликација по Информатика за ученици од 15 до 18 години со 9 теми, 5 типови задачи, адаптивно учење, Блумова таксономија и ранг-листа." />
+  <title>CODEQUEST // 16-Bit Retro Coding Arcade</title>
+  <meta name="description" content="CodeQuest — 16-Bit Retro Arcade Coding Studio за ученици 15–18 години со World Map, Drill & Practice, Live HTML/CSS Terminal и High Scores." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body>
+<body class="crt-on">
   <div id="auth-gate-root"></div>
 
   <div id="app-shell-root">
-  <header class="topbar" role="banner">
-    <div class="topbar-inner">
-      <button class="brand" data-nav="dashboard" aria-label="CodeQuest Почетна">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        </span>
-        <span class="brand-title">CodeQuest</span>
-      </button>
+    <!-- 16-BIT GAME CONSOLE HUD BAR -->
+    <header class="hud-bar" role="banner">
+      <div class="hud-inner">
+        <div class="hud-left">
+          <button class="hud-brand" data-nav="dashboard" aria-label="CODEQUEST World Map">
+            <span class="pixel-logo-box" aria-hidden="true">&lt;/&gt;</span>
+            <span class="hud-brand-text">CODEQUEST</span>
+          </button>
+          <span class="hud-level-chip tabular" id="hud-level-chip">LV.9</span>
+        </div>
 
-      <nav class="topnav" aria-label="Главна навигација">
-        <button class="topnav-tab is-active" data-nav="dashboard">
-          <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-          <span>Почетна</span>
-        </button>
+        <nav class="hud-tabs" aria-label="Arcade Navigation">
+          <button class="cartridge-tab is-active" data-nav="dashboard">
+            <span class="tab-bracket">[</span>MAP<span class="tab-bracket">]</span>
+          </button>
 
-        <button class="topnav-tab" data-nav="learn">
-          <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          <span>Вежбај</span>
-          <span class="nav-mistakes-chip tabular" id="nav-mistakes-pill" hidden>2</span>
-        </button>
+          <button class="cartridge-tab" data-nav="learn">
+            <span class="tab-bracket">[</span>PLAY<span class="tab-bracket">]</span>
+            <span class="hud-badge-red tabular" id="nav-mistakes-pill" hidden>2</span>
+          </button>
 
-        <button class="topnav-tab" data-nav="leaderboard">
-          <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          <span>Ранг-листа</span>
-          <span class="nav-rank-chip tabular" id="nav-rank-pill">#7</span>
-        </button>
+          <button class="cartridge-tab" data-nav="leaderboard">
+            <span class="tab-bracket">[</span>HIGH SCORES<span class="tab-bracket">]</span>
+            <span class="hud-badge-gold tabular" id="nav-rank-pill">#7</span>
+          </button>
 
-        <button class="topnav-tab" data-nav="profile">
-          <svg class="cq-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-          <span>Профил &amp; Статистика</span>
-        </button>
-      </nav>
+          <button class="cartridge-tab" data-nav="profile">
+            <span class="tab-bracket">[</span>TROPHIES<span class="tab-bracket">]</span>
+          </button>
+        </nav>
 
-      <div class="topbar-right" id="topbar-right"></div>
-    </div>
+        <div class="hud-right" id="topbar-right"></div>
+      </div>
 
-    <!-- Демо / Наставнички контроли (скриени по дифолт) -->
-    <div class="demo-drawer" id="demo-drawer" hidden>
-      <div class="demo-drawer-inner" id="demo-drawer-inner"></div>
-    </div>
-  </header>
+      <!-- Collapsible Arcade Service / Teacher Controls Drawer -->
+      <div class="demo-drawer" id="demo-drawer" hidden>
+        <div class="demo-drawer-inner" id="demo-drawer-inner"></div>
+      </div>
+    </header>
 
-  <main class="page-container" id="app-main" aria-live="polite"></main>
-  <div id="mentor-companion-root"></div>
+    <main class="arcade-stage" id="app-main" aria-live="polite"></main>
+    <div id="mentor-companion-root"></div>
   </div>
 
   <div id="rankup-banner-root" aria-live="polite"></div>
@@ -69,6 +67,7 @@
   <script defer src="js/engine.js"></script>
   <script defer src="js/icons.js"></script>
   <script defer src="js/mascot.js"></script>
+  <script defer src="js/audio.js"></script>
   <script defer src="js/views-auth.js"></script>
   <script defer src="js/views-leaderboard.js"></script>
   <script defer src="js/views-platform.js"></script>

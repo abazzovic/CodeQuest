@@ -62,9 +62,16 @@
       }
     },
 
+    sfx(name, arg) {
+      if (global.CQAudio && typeof global.CQAudio[name] === 'function') {
+        global.CQAudio[name](arg);
+      }
+    },
+
     init() {
       this.state = CQ.loadState();
       document.documentElement.setAttribute('data-theme', this.state.theme || 'dark');
+      document.body.classList.toggle('crt-on', !this.state.crtDisabled);
       this.startDrillSession({ mode: 'topic', topicId: 'programming', difficulty: 'adaptive', stayOnCurrentView: true });
       this.bindGlobalEvents();
       this.render();
@@ -128,7 +135,9 @@
           adaptiveNotice: res.adaptiveNotice
         };
         this.render();
-        this.notifyRankOutcome(res, 'Успешно решена задача', sourceEl);
+        if (res.comboStreak >= 2) this.sfx('combo', res.comboStreak);
+        else this.sfx('correct');
+        this.notifyRankOutcome(res, 'Успешно решена задача', sourceEl, { skipCoinSfx: true });
         this.setMentorState('celebrating', `Браво! +${res.awarded} XP заклучени на твојот профил.`, { highlight: 'success', autoResetMs: 3200 });
         if (res.comboStreak >= 2) {
           const comboEl = document.getElementById('combo-streak-pill');
@@ -146,6 +155,7 @@
           detail: `${res.explanation} ${res.message}`,
           adaptiveNotice: res.adaptiveNotice
         };
+        this.sfx('correct');
         this.render();
       } else if (res.status === 'wrong') {
         // Автоматски додади слична задача веднаш потоа во редот за утврдување!
@@ -164,12 +174,14 @@
           adaptiveNotice: res.adaptiveNotice,
           similarQueued
         };
+        this.sfx('wrong');
         this.render();
-        this.setMentorState('thinking', `Помош: ${res.hint || 'Прочитај го објаснувањето и обиди се со сличната задача!'}`, { highlight: 'warn', autoResetMs: 6500 });
+        this.setMentorState('thinking', `За малку! Ѕирни во помошта: ${res.hint || 'Прочитај го објаснувањето и пробај со сличната задача.'}`, { highlight: 'warn', autoResetMs: 6500 });
         if (res.cooldownActivated) {
-          this.toast('Кратка пауза за размислување', 'Прочитај го објаснувањето и помошта пред следниот обид (8с).', 'warn');
+          this.toast('За малку — земи 8 секунди', 'Ѕирни во помошта, па пробај пак. Размислувањето носи многу повеќе XP!', 'warn');
         }
       } else if (res.status === 'cooldown') {
+        this.sfx('wrong');
         this.toast('Почекај малку', res.message, 'warn');
       }
     },
@@ -236,18 +248,18 @@
     /* ---------------- Mascot Companion & Auth Mascot Reactivity ---------------- */
     getDefaultMentorMessage() {
       if (this.ui.view === 'learn' && this.ui.learnTab === 'projects') {
-        return 'Подготвен за чист HTML & CSS код?';
+        return 'Заглави на Flexbox? Прво нацртај ги кутиите на хартија, па кодирај!';
       }
       if (this.ui.view === 'learn') {
-        return 'Анализирај внимателно — 1. обид носи бонус XP!';
+        return 'Без кликање на слепо — размислувањето носи бонус XP!';
       }
       if (this.ui.view === 'leaderboard') {
-        return 'Кликни на ученик за споредба или постави ривал!';
+        return 'Кликни на било кој ученик за да ги споредиш бројките.';
       }
       if (this.ui.view === 'profile') {
-        return 'Кликни на беџ за да ги видиш условите за отклучување.';
+        return 'Кликни на било кој беџ за да видиш колку си блиску.';
       }
-      return 'Избери тема по Информатика и освои нови XP!';
+      return 'Избери тема од таблата и расчисти неколку задачи!';
     },
 
     renderMentorCompanion() {
@@ -309,6 +321,7 @@
       const root = document.getElementById('rankup-banner-root');
       if (!root) return;
       const show = () => {
+        this.sfx('rankUp');
         root.innerHTML = `
           <div class="rankup-banner rankup-banner--${variant || 'accent'} is-celebrating" role="status">
             <span class="rankup-banner__icon rankup-banner__mascot">${CQ.Mascot ? CQ.Mascot.renderSvg({ state: 'celebrating', size: 38 }) : CQ.Icons.ui(variant === 'gold' ? 'trophy' : 'trending', 18)}</span>
@@ -367,7 +380,7 @@
         if (freshVal && typeof oldXp === 'number' && typeof newXp === 'number') {
           this.animateNumber(freshVal, oldXp, newXp, ' XP');
         }
-        document.querySelectorAll('.progress-fill, .mini-fill').forEach((bar) => {
+        document.querySelectorAll('.progress-fill, .mini-fill, .pixel-bar__fill').forEach((bar) => {
           bar.classList.remove('is-shimmering');
           void bar.offsetWidth;
           bar.classList.add('is-shimmering');
@@ -442,7 +455,7 @@
       }
     },
 
-    notifyRankOutcome(result, baseTitle, sourceEl) {
+    notifyRankOutcome(result, baseTitle, sourceEl, opts) {
       if (!result || !result.awarded) return;
       this.spawnFloatingXp(result.awarded, sourceEl, result.oldXp, result.newXp);
 
@@ -481,6 +494,7 @@
           'accent'
         );
       } else {
+        if (!(opts && opts.skipCoinSfx)) this.sfx('xpCoin');
         this.toast(baseTitle, `+${result.awarded} XP додадени на твојот резултат.`, 'success', 'checkCircle');
       }
     },
@@ -525,10 +539,10 @@
       }
       if (iframe) {
         const renderSrc = mode === 'target' ? spec.targetCode : code;
-        iframe.srcdoc = `<!DOCTYPE html><html><body style="margin:14px;background:#0b0e14;">${renderSrc}</body></html>`;
+        iframe.srcdoc = `<!DOCTYPE html><html><body style="margin:14px;background:#11131f;">${renderSrc}</body></html>`;
       }
       if (modeTag) {
-        modeTag.textContent = mode === 'target' ? 'Референтен целен изглед' : 'Преглед во прелистувач';
+        modeTag.textContent = mode === 'target' ? 'TARGET MONITOR' : 'LIVE CRT OUTPUT';
       }
 
       if (checksBox) {
@@ -574,7 +588,8 @@
         const sbRoot = checksBox.closest('.split-sandbox');
         if (sbRoot) sbRoot.classList.toggle('is-sandbox-complete', allDone);
         if (newlyPassed) {
-          document.querySelectorAll('.progress-fill, .mini-fill').forEach((bar) => {
+          this.sfx('correct');
+          document.querySelectorAll('.progress-fill, .mini-fill, .pixel-bar__fill').forEach((bar) => {
             bar.classList.remove('is-shimmering');
             void bar.offsetWidth;
             bar.classList.add('is-shimmering');
@@ -604,6 +619,9 @@
       const rankPill = document.getElementById('nav-rank-pill');
       if (rankPill && me) rankPill.textContent = '#' + me.rank;
 
+      const lvChip = document.getElementById('hud-level-chip');
+      if (lvChip && me) lvChip.textContent = 'LV.' + me.level;
+
       const mistakesPill = document.getElementById('nav-mistakes-pill');
       const mCount = (this.state.drillMistakes || []).length;
       if (mistakesPill) {
@@ -611,42 +629,48 @@
         mistakesPill.textContent = String(mCount);
       }
 
-      document.querySelectorAll('.topnav-tab[data-nav]').forEach((btn) => {
+      document.querySelectorAll('.cartridge-tab[data-nav]').forEach((btn) => {
         btn.classList.toggle('is-active', btn.getAttribute('data-nav') === this.ui.view);
       });
 
       const right = document.getElementById('topbar-right');
       if (right && me) {
+        const crtOn = !this.state.crtDisabled;
+        const sfxOn = !global.CQAudio || global.CQAudio.isEnabled();
         right.innerHTML = `
-          <span class="topbar-metric topbar-metric--streak tabular" title="Активна серија">
-            ${CQ.Icons.ui('flame', 14)} ${me.streak}д
+          <span class="hud-metric hud-metric--streak tabular" title="Активна серија">
+            ${CQ.Icons.ui('flame', 14)} ${me.streak}D
           </span>
-          <span class="topbar-metric topbar-metric--xp tabular" id="topbar-xp-pill" title="Вкупно XP">
+          <span class="hud-metric hud-metric--xp tabular" id="topbar-xp-pill" title="Вкупно XP">
             ${CQ.Icons.ui('bolt', 13)} <span id="topbar-xp-value">${me.totalXp.toLocaleString()} XP</span>
           </span>
-          <button class="icon-btn" id="btn-toggle-theme" title="Темна / Светла тема" aria-label="Промени тема">
-            ${CQ.Icons.ui(this.state.theme === 'dark' ? 'sun' : 'moon', 15)}
+          <button class="hud-btn ${sfxOn ? 'is-active' : ''}" id="btn-toggle-sfx" title="Toggle 8-Bit Sound Effects" aria-pressed="${sfxOn ? 'true' : 'false'}">
+            SFX:${sfxOn ? 'ON' : 'OFF'}
           </button>
-          <button class="icon-btn ${this.ui.demoOpen ? 'is-open' : ''}" id="btn-toggle-demo" aria-expanded="${this.ui.demoOpen ? 'true' : 'false'}" title="Демо и наставнички контроли">
-            ${CQ.Icons.ui('sliders', 14)}
-            <span>Демо</span>
+          <button class="hud-btn ${crtOn ? 'is-active' : ''}" id="btn-toggle-crt" title="CRT Scanlines On/Off">
+            CRT
+          </button>
+          <button class="hud-btn" id="btn-toggle-theme" title="Dark Cabinet / Light Paper Theme" aria-label="Промени тема">
+            ${CQ.Icons.ui(this.state.theme === 'dark' ? 'sun' : 'moon', 14)}
+          </button>
+          <button class="hud-btn ${this.ui.demoOpen ? 'is-active' : ''}" id="btn-toggle-demo" aria-expanded="${this.ui.demoOpen ? 'true' : 'false'}" title="Демо и наставнички контроли">
+            DEMO
           </button>
           <div class="user-menu-wrap">
             <button class="user-avatar-btn ${this.ui.userMenuOpen ? 'is-open' : ''}" id="btn-toggle-user-menu" aria-expanded="${this.ui.userMenuOpen ? 'true' : 'false'}" aria-haspopup="menu" title="${escapeHtml(me.username)} · Профил и одјава">
               ${CQ.Icons.avatar(me, 26)}
-              ${CQ.Icons.ui('chevronDown', 13)}
             </button>
             ${this.ui.userMenuOpen ? `
               <div class="user-dropdown reveal-anim" role="menu">
                 <div class="user-dropdown__head">
                   <strong>${escapeHtml(me.username)}</strong>
-                  <span class="muted-xs tabular">Клас ${escapeHtml(me.classId)} · #${me.rank} · Оценка ${me.officialGrade}</span>
+                  <span class="muted-xs tabular">CLASS ${escapeHtml(me.classId)} · #${me.rank} · GR.${me.officialGrade}</span>
                 </div>
                 <button class="user-dropdown__item" data-nav="profile" role="menuitem">
-                  ${CQ.Icons.ui('user', 14)} Мој профил и награди
+                  ${CQ.Icons.ui('trophy', 14)} TROPHY CABINET
                 </button>
                 <button class="user-dropdown__item user-dropdown__item--danger" data-sign-out="true" role="menuitem">
-                  ${CQ.Icons.ui('logOut', 14)} Одјава (Sign Out)
+                  ${CQ.Icons.ui('logOut', 14)} SIGN OUT
                 </button>
               </div>
             ` : ''}
@@ -700,6 +724,7 @@
     },
 
     closeInspectDrawer() {
+      this.sfx('drawerClose');
       const backdrop = document.getElementById('inspect-backdrop');
       if (backdrop && !this.prefersReducedMotion()) {
         backdrop.classList.add('is-closing');
@@ -724,6 +749,7 @@
     /* ---------------- Authentication Transitions ---------------- */
     completeAuthSuccess(result, triggerBtn) {
       const finishTransition = () => {
+        this.sfx('login');
         this.ui.auth.successState = true;
         this.ui.auth.error = '';
         this.renderAuthOnly();
@@ -768,6 +794,7 @@
     },
 
     triggerAuthError(message) {
+      this.sfx('wrong');
       this.ui.auth.error = message;
       this.ui.auth.shake = false;
       this.renderAuthOnly();
@@ -843,14 +870,24 @@
 
         // Toggle Mentor Companion minimized state (distraction-free mode)
         if (e.target.closest('[data-toggle-mentor]')) {
+          this.sfx('click');
           this.state.mentorMinimized = !this.state.mentorMinimized;
           CQ.saveState(this.state);
           this.renderMentorCompanion();
           return;
         }
 
+        // Toggle 8-Bit Retro SFX On / Off (works on both Auth Gate and main HUD!)
+        if (e.target.closest('#btn-toggle-sfx')) {
+          if (global.CQAudio) global.CQAudio.toggle();
+          if (CQ.isAuthenticated(this.state)) this.renderTopbar();
+          else this.renderAuthOnly();
+          return;
+        }
+
         // Toggle user avatar dropdown in topbar
         if (e.target.closest('#btn-toggle-user-menu')) {
+          this.sfx('click');
           this.ui.userMenuOpen = !this.ui.userMenuOpen;
           this.renderTopbar();
           return;
@@ -858,6 +895,7 @@
 
         // Sign Out (preserves all saved progress!)
         if (e.target.closest('[data-sign-out]')) {
+          this.sfx('drawerClose');
           const active = CQ.getActiveStudent(this.state);
           CQ.logoutStudentAccount(this.state);
           this.ui.userMenuOpen = false;
@@ -877,6 +915,7 @@
         // Auth Gate controls
         const authModeBtn = e.target.closest('[data-auth-mode]');
         if (authModeBtn) {
+          this.sfx('click');
           this.ui.auth.mode = authModeBtn.getAttribute('data-auth-mode');
           this.ui.auth.error = '';
           this.ui.auth.shake = false;
@@ -886,6 +925,7 @@
 
         const authShowcaseBtn = e.target.closest('[data-auth-showcase]');
         if (authShowcaseBtn) {
+          this.sfx('click');
           this.ui.auth.showcaseTab = authShowcaseBtn.getAttribute('data-auth-showcase');
           this.renderAuthOnly();
           return;
@@ -893,6 +933,7 @@
 
         const togglePassBtn = e.target.closest('[data-toggle-pass]');
         if (togglePassBtn) {
+          this.sfx('click');
           const which = togglePassBtn.getAttribute('data-toggle-pass');
           if (which === 'login') this.ui.auth.showLoginPass = !this.ui.auth.showLoginPass;
           else this.ui.auth.showRegPass = !this.ui.auth.showRegPass;
@@ -902,6 +943,7 @@
 
         const pickAvatarBtn = e.target.closest('[data-pick-avatar]');
         if (pickAvatarBtn) {
+          this.sfx('click');
           this.ui.auth.regAvatarSeed = Number(pickAvatarBtn.getAttribute('data-pick-avatar'));
           this.renderAuthOnly();
           return;
@@ -909,6 +951,7 @@
 
         const pickClassBtn = e.target.closest('[data-pick-class]');
         if (pickClassBtn) {
+          this.sfx('click');
           this.ui.auth.regClass = pickClassBtn.getAttribute('data-pick-class');
           this.renderAuthOnly();
           return;
@@ -922,6 +965,7 @@
         }
 
         if (e.target.closest('#btn-close-rankup')) {
+          this.sfx('click');
           const root = document.getElementById('rankup-banner-root');
           if (root) root.innerHTML = '';
           return;
@@ -939,6 +983,7 @@
 
         const rivalBtn = e.target.closest('[data-challenge-rival]');
         if (rivalBtn) {
+          this.sfx('click');
           const targetId = rivalBtn.getAttribute('data-challenge-rival');
           const overall = CQ.computeRankings(this.state.students, 'overall', 'ALL');
           const targetStu = overall.find((s) => s.id === targetId);
@@ -952,9 +997,22 @@
           return;
         }
 
+        // Open Boss Stage Live Sandbox project directly from World Map
+        const bossProj = e.target.closest('[data-open-boss-project]');
+        if (bossProj) {
+          this.sfx('click');
+          this.ui.activeProjectId = bossProj.getAttribute('data-open-boss-project');
+          this.ui.view = 'learn';
+          this.ui.learnTab = 'projects';
+          this.render(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
         // Start specific Informatics topic Drill & Practice
         const startTopic = e.target.closest('[data-start-topic]');
         if (startTopic) {
+          this.sfx('click');
           this.startDrillSession({ mode: 'topic', topicId: startTopic.getAttribute('data-start-topic'), difficulty: 'adaptive' });
           return;
         }
@@ -962,6 +1020,7 @@
         // Start Random or Mistakes Drill & Practice
         const startDrill = e.target.closest('[data-start-drill]');
         if (startDrill) {
+          this.sfx('click');
           this.startDrillSession({ mode: startDrill.getAttribute('data-start-drill'), difficulty: 'adaptive' });
           return;
         }
@@ -969,6 +1028,7 @@
         // Start Drill at specific difficulty (e.g. from Hard daily quest)
         const startDrillDiff = e.target.closest('[data-start-drill-diff]');
         if (startDrillDiff) {
+          this.sfx('click');
           this.startDrillSession({ mode: 'random', difficulty: startDrillDiff.getAttribute('data-start-drill-diff') });
           return;
         }
@@ -976,6 +1036,7 @@
         // Switch difficulty pill inside Drill trainer
         const drillDiff = e.target.closest('[data-drill-diff]');
         if (drillDiff) {
+          this.sfx('click');
           const cur = this.ui.drillSession || { mode: 'topic', topicId: 'programming' };
           this.startDrillSession({ mode: cur.mode, topicId: cur.topicId, difficulty: drillDiff.getAttribute('data-drill-diff') });
           return;
@@ -983,6 +1044,7 @@
 
         // Restart finished session
         if (e.target.closest('[data-restart-drill]')) {
+          this.sfx('click');
           const cur = this.ui.drillSession || { mode: 'topic', topicId: 'programming', difficulty: 'adaptive' };
           this.startDrillSession({ mode: cur.mode, topicId: cur.topicId, difficulty: cur.difficulty });
           return;
@@ -991,6 +1053,7 @@
         // Select answer inside Drill card (mcq / output / tf / debug)
         const pickAns = e.target.closest('[data-select-drill-answer]');
         if (pickAns) {
+          this.sfx('click');
           const raw = pickAns.getAttribute('data-select-drill-answer');
           if (raw === 'true') this.ui.drillAnswerDraft = true;
           else if (raw === 'false') this.ui.drillAnswerDraft = false;
@@ -1001,6 +1064,7 @@
 
         // Toggle Hint
         if (e.target.closest('#btn-toggle-hint')) {
+          this.sfx('click');
           this.ui.drillHintOpen = !this.ui.drillHintOpen;
           if (this.ui.drillHintOpen) {
             this.state.hintsUsedCount = (this.state.hintsUsedCount || 0) + 1;
@@ -1024,6 +1088,7 @@
 
         // Next Drill question
         if (e.target.closest('#btn-next-drill')) {
+          this.sfx('click');
           this.advanceDrillQuestion();
           return;
         }
@@ -1031,6 +1096,7 @@
         // Preview mode toggle (Live Output vs Target Preview)
         const previewBtn = e.target.closest('[data-preview-mode]');
         if (previewBtn) {
+          this.sfx('click');
           const key = previewBtn.getAttribute('data-sandbox-key');
           const mode = previewBtn.getAttribute('data-preview-mode');
           this.ui.sandboxPreviewMode[key] = mode;
@@ -1047,6 +1113,7 @@
         // Reset sandbox code
         const resetSb = e.target.closest('[data-reset-sandbox]');
         if (resetSb) {
+          this.sfx('click');
           const key = resetSb.getAttribute('data-reset-sandbox');
           const spec = this.getSandboxSpec(key);
           if (spec) {
@@ -1062,6 +1129,7 @@
         // Interactive Badge expand
         const badgeCard = e.target.closest('[data-toggle-badge]');
         if (badgeCard) {
+          this.sfx('click');
           const bid = badgeCard.getAttribute('data-toggle-badge');
           this.ui.expandedBadgeId = this.ui.expandedBadgeId === bid ? null : bid;
           this.render();
@@ -1089,6 +1157,7 @@
         // Open Student Quick-Inspect Drawer
         const inspectId = target.getAttribute('data-inspect-student');
         if (inspectId) {
+          this.sfx('drawerOpen');
           this.ui.inspectStudentId = inspectId;
           this.renderInspectDrawer();
           return;
@@ -1097,6 +1166,7 @@
         // Top-level 4-tab navigation with crisp view transition
         const nav = target.getAttribute('data-nav');
         if (nav) {
+          this.sfx('click');
           const changed = this.ui.view !== nav;
           this.ui.view = nav;
           if (changed) {
@@ -1112,6 +1182,7 @@
         // Learn & Code sub-tab (Drill vs Projects)
         const learnTab = target.getAttribute('data-learn-tab');
         if (learnTab) {
+          this.sfx('click');
           this.ui.learnTab = learnTab;
           this.render();
           return;
@@ -1120,6 +1191,7 @@
         // Leaderboard sub-tab
         const lbTab = target.getAttribute('data-lb-tab');
         if (lbTab) {
+          this.sfx('click');
           this.ui.view = 'leaderboard';
           this.ui.lbTab = lbTab;
           if (lbTab === 'weekly') this.ui.lbSort = 'weekly';
@@ -1131,6 +1203,7 @@
         // Sort column header
         const sortBy = target.getAttribute('data-sort-by');
         if (sortBy) {
+          this.sfx('click');
           this.ui.lbSort = sortBy;
           this.render();
           return;
@@ -1139,6 +1212,7 @@
         // Class filter pill
         const clsPill = target.getAttribute('data-class-pill');
         if (clsPill) {
+          this.sfx('click');
           this.ui.classFilter = clsPill;
           this.render();
           return;
@@ -1146,6 +1220,7 @@
 
         // Toggle Demo Controls drawer
         if (target.id === 'btn-toggle-demo') {
+          this.sfx('click');
           this.ui.demoOpen = !this.ui.demoOpen;
           this.renderTopbar();
           return;
@@ -1153,6 +1228,7 @@
 
         // Toggle Show All / Top 15
         if (target.id === 'btn-toggle-show-all') {
+          this.sfx('click');
           this.ui.showAll = !this.ui.showAll;
           this.render();
           return;
@@ -1160,6 +1236,7 @@
 
         // Find My Rank
         if (target.id === 'btn-jump-me') {
+          this.sfx('click');
           this.ui.showAll = true;
           this.ui.search = '';
           this.ui.classFilter = 'ALL';
@@ -1173,6 +1250,7 @@
 
         // Simulate Weekly Reset
         if (target.id === 'btn-simulate-reset') {
+          this.sfx('rankUp');
           const res = CQ.performWeeklyReset(this.state);
           this.ui.view = 'leaderboard';
           this.ui.lbTab = 'weekly';
@@ -1187,8 +1265,20 @@
           return;
         }
 
+        // CRT Scanlines toggle (works on both Auth Gate and main app!)
+        if (target.id === 'btn-toggle-crt') {
+          this.sfx('click');
+          this.state.crtDisabled = !this.state.crtDisabled;
+          document.body.classList.toggle('crt-on', !this.state.crtDisabled);
+          CQ.saveState(this.state);
+          if (CQ.isAuthenticated(this.state)) this.renderTopbar();
+          else this.renderAuthOnly();
+          return;
+        }
+
         // Theme toggle (works on both Auth Gate and main app!)
         if (target.id === 'btn-toggle-theme') {
+          this.sfx('click');
           this.state.theme = this.state.theme === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', this.state.theme);
           CQ.saveState(this.state);
@@ -1199,6 +1289,7 @@
 
         // Reset demo state (keeps active demo session signed in)
         if (target.id === 'btn-reset-demo') {
+          this.sfx('click');
           this.state = CQ.resetState();
           CQ.saveSession('stu-me', true);
           this.ui.sandboxDrafts = {};
@@ -1213,6 +1304,7 @@
         // Switch project
         const projSel = target.getAttribute('data-select-project');
         if (projSel) {
+          this.sfx('click');
           this.ui.activeProjectId = projSel;
           this.render();
           return;
@@ -1232,8 +1324,10 @@
               this.notifyRankOutcome(res, 'Практичниот проект е успешно завршен!', target);
               this.setMentorState('celebrating', `Чист код! Проектот донесе +${res.awarded} XP!`, { highlight: 'success', autoResetMs: 3600 });
             } else if (res.status === 'already_done') {
+              this.sfx('correct');
               this.toast('Сите проверки поминаа', 'Проектот е веќе признаен (Режим за повторување).', 'info');
             } else {
+              this.sfx('wrong');
               this.toast('Непоминати проверки', 'Пополни ги преостанатите барања во листата Автоматски проверки.', 'warn');
             }
           });
@@ -1309,7 +1403,7 @@
             previewEl.innerHTML = CQ.Icons.avatar({
               username: e.target.value.trim() || 'CQ',
               avatarSeed: this.ui.auth.regAvatarSeed
-            }, 52);
+            }, 34);
           }
           this.updateAuthMascotLive(
             avail.status === 'taken' ? 'thinking' : 'typing',
@@ -1321,6 +1415,7 @@
         }
 
         if (e.target && e.target.id === 'drill-fill-input') {
+          this.sfx('typeKey');
           this.ui.drillAnswerDraft = e.target.value;
           const btn = document.getElementById('btn-check-drill');
           if (btn) btn.disabled = e.target.value.trim() === '';
@@ -1341,6 +1436,7 @@
         }
 
         if (e.target && e.target.hasAttribute('data-sandbox-editor')) {
+          this.sfx('typeKey');
           const key = e.target.getAttribute('data-sandbox-editor');
           this.ui.sandboxDrafts[key] = e.target.value;
           if (this.ui.sandboxPreviewMode[key] === 'target') {
@@ -1406,15 +1502,18 @@
           return;
         }
         if (e.target && e.target.id === 'drill-topic-select') {
+          this.sfx('click');
           const curDiff = (this.ui.drillSession && this.ui.drillSession.difficulty) || 'adaptive';
           this.startDrillSession({ mode: 'topic', topicId: e.target.value, difficulty: curDiff });
         } else if (e.target && e.target.id === 'perspective-select') {
+          this.sfx('click');
           this.state.activeStudentId = e.target.value;
           CQ.saveState(this.state);
           this.render();
           const active = CQ.getActiveStudent(this.state);
           this.toast('Променет преглед', `Сега гледаш како ${active.username} (Клас ${active.classId}).`, 'info');
         } else if (e.target && e.target.id === 'lb-sort-select') {
+          this.sfx('click');
           this.ui.lbSort = e.target.value;
           this.render();
         }
@@ -1520,20 +1619,35 @@
             const picked = idxMap[e.key.toLowerCase()];
             if (picked !== undefined && picked < q.options.length) {
               e.preventDefault();
+              this.sfx('click');
               this.ui.drillAnswerDraft = picked;
               this.render();
             }
           } else if (q.type === 'tf') {
-            if (e.key === '1') { e.preventDefault(); this.ui.drillAnswerDraft = true; this.render(); }
-            if (e.key === '2') { e.preventDefault(); this.ui.drillAnswerDraft = false; this.render(); }
+            if (e.key === '1') { e.preventDefault(); this.sfx('click'); this.ui.drillAnswerDraft = true; this.render(); }
+            if (e.key === '2') { e.preventDefault(); this.sfx('click'); this.ui.drillAnswerDraft = false; this.render(); }
           } else if (q.type === 'debug') {
             const num = Number(e.key);
             if (num >= 1 && num <= (q.codeLines || []).length) {
               e.preventDefault();
+              this.sfx('click');
               this.ui.drillAnswerDraft = num;
               this.render();
             }
           }
+        }
+      });
+
+      // Subtle World Map stage hover tick (deduplicated per node + throttled in CQAudio)
+      let lastHoveredStage = null;
+      document.addEventListener('pointerover', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const stage = e.target && e.target.closest ? e.target.closest('.stage-node') : null;
+        if (stage && stage !== lastHoveredStage) {
+          lastHoveredStage = stage;
+          this.sfx('hover');
+        } else if (!stage) {
+          lastHoveredStage = null;
         }
       });
 

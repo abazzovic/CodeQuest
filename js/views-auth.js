@@ -1,5 +1,5 @@
 /**
- * CodeQuest — Split-Screen Authentication & Onboarding Gate (Sign In / Create Account)
+ * CodeQuest — 16-Bit Retro Arcade Title Screen ("INSERT COIN // PLAYER SELECT")
  */
 (function (global) {
   'use strict';
@@ -16,24 +16,22 @@
 
   const SHOWCASE_SNIPPETS = {
     htmlcss: {
-      label: 'HTML / CSS',
-      badge: 'Live Sandbox · +220 XP',
-      code: `<article class="rank-card">\n  <h2>Elena_Web16</h2>\n  <span class="badge">Оценка 10</span>\n</article>\n\n<style>\n.rank-card {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n</style>`
+      badge: 'BOSS STAGE · +220 XP',
+      code: `<article class="rank-card">\n  <h2>Elena_Web16</h2>\n  <span class="xp">GRADE 10</span>\n</article>\n\n<style>\n.rank-card {\n  display: flex;\n  justify-content: space-between;\n}\n</style>`
     },
     java: {
-      label: 'Java Drill',
-      badge: 'Предвиди излез · +60 XP',
-      code: `int x = 5;\nint y = 3;\nSystem.out.println(x + y * 2);\n// Точен излез: 11 (приоритет на *)`
+      badge: 'STAGE 1-1 · +60 XP',
+      code: `int x = 5;\nint y = 3;\nSystem.out.println(x + y * 2);\n// OUTPUT => 11`
     }
   };
 
-  const AVATAR_SWATCHES = [
-    { seed: 0, label: 'Индиго',  color: '#6366F1' },
-    { seed: 1, label: 'Смарагд', color: '#10B981' },
-    { seed: 2, label: 'Златна',  color: '#F59E0B' },
-    { seed: 3, label: 'Виолет',  color: '#818CF8' },
-    { seed: 4, label: 'Цијан',   color: '#06B6D4' },
-    { seed: 5, label: 'Челик',   color: '#94A3B8' }
+  const AVATAR_CHARACTERS = [
+    { seed: 0, name: 'CORAL',  color: '#EF476F' },
+    { seed: 1, name: '1-UP',   color: '#06D6A0' },
+    { seed: 2, name: 'COIN',   color: '#FFD166' },
+    { seed: 3, name: 'SKY',    color: '#118AB2' },
+    { seed: 4, name: 'PIXEL',  color: '#8338EC' },
+    { seed: 5, name: 'STEEL',  color: '#A5A8C7' }
   ];
 
   CQ.renderAuthGate = function (state, uiState) {
@@ -49,11 +47,6 @@
     const regAvatarSeed = typeof auth.regAvatarSeed === 'number' ? auth.regAvatarSeed : 0;
     const avail = CQ.checkUsernameAvailability(state, regUsername);
 
-    const previewStudent = {
-      username: regUsername.trim() || 'CQ',
-      avatarSeed: regAvatarSeed
-    };
-
     const showLoginPass = Boolean(auth.showLoginPass);
     const showRegPass = Boolean(auth.showRegPass);
 
@@ -63,266 +56,194 @@
     else if (auth.error) mascotState = 'thinking';
 
     const mascotLine = mascotState === 'celebrating'
-      ? 'Одлично! Влегуваме во CodeQuest!'
+      ? 'PLAYER READY! LOADING WORLD MAP...'
       : mascotState === 'shy'
-        ? 'Не гледам — твојата лозинка е приватна.'
+        ? 'EYES COVERED! YOUR SECRET CODE IS SAFE.'
         : mascotState === 'peek'
-          ? 'Само ѕиркам дали е точно напишана...'
+          ? 'PEEKING TO CHECK FOR TYPOS...'
           : mascotState === 'thinking'
-            ? 'Провери ги полињата и обиди се повторно.'
+            ? 'RETRY! CHECK USERNAME OR PASSWORD.'
             : mascotState === 'typing'
-              ? 'Одлично корисничко име!'
+              ? 'NICE HANDLE! READY FOR HIGH SCORES.'
               : mode === 'signup'
-                ? 'Подготвен за твојот нов профил?'
-                : 'Добредојде! Најави се и продолжи со вежбање.';
+                ? 'PICK YOUR CHARACTER & ENTER THE ARCADE!'
+                : 'INSERT COIN OR SIGN IN TO CONTINUE QUEST.';
 
     return `
-      <div class="auth-gate ${auth.exiting ? 'is-exiting' : ''}" id="auth-gate" role="main">
-        <div class="auth-topbar-util">
-          <button class="icon-btn" id="btn-toggle-theme" title="Темна / Светла тема" aria-label="Промени тема">
-            ${CQ.Icons.ui(state.theme === 'dark' ? 'sun' : 'moon', 15)}
-          </button>
+      <div class="arcade-auth-screen ${auth.exiting ? 'is-exiting' : ''}" id="auth-gate" role="main">
+        <div class="auth-util-bar">
+          <span class="pixel-blink-tag">● INSERT COIN · CREDIT 99</span>
+          <div class="auth-util-btns">
+            <button type="button" class="arcade-btn arcade-btn--xs ${global.CQAudio && global.CQAudio.isEnabled() ? 'arcade-btn--emerald' : ''}" id="btn-toggle-sfx" title="Toggle 8-Bit Arcade Sound Effects">
+              SFX: ${global.CQAudio && global.CQAudio.isEnabled() ? 'ON' : 'OFF'}
+            </button>
+            <button type="button" class="arcade-btn arcade-btn--xs" id="btn-toggle-crt" title="Toggle CRT Scanlines">CRT</button>
+            <button type="button" class="arcade-btn arcade-btn--xs" id="btn-toggle-theme" title="Toggle Arcade Dark / Light Theme">
+              ${state.theme === 'dark' ? 'LIGHT' : 'DARK'}
+            </button>
+          </div>
         </div>
 
-        <div class="auth-split">
-          <!-- LEFT PANEL: Interactive Product Showcase -->
-          <section class="auth-showcase" aria-label="Преглед на CodeQuest">
-            <div class="auth-brand-row">
-              <span class="brand-mark" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-              </span>
-              <span class="brand-title">CodeQuest</span>
-              <span class="eyebrow-pill">Информатика · 15–18 год.</span>
+        <div class="arcade-title-marquee">
+          <div class="arcade-title-sub">16-BIT CODING STUDIO · INFORMATICS &amp; WEB</div>
+          <h1 class="arcade-main-logo">CODEQUEST <span>//</span> ARCADE</h1>
+        </div>
+
+        <div class="arcade-auth-grid">
+          <!-- LEFT CABINET SCREEN: CRT LIVE MONITOR & HIGH SCORE TEASER -->
+          <section class="retro-window" aria-label="Arcade Cabinet Preview">
+            <div class="retro-window__bar">
+              <span class="retro-window__title">CRT-01 // LIVE DEMO</span>
+              <span class="retro-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             </div>
 
-            <div class="auth-headline-block">
-              <h1 class="auth-headline">Усоврши HTML, CSS и програмирање.<br />Искачи се на врвот.</h1>
-              <p class="auth-lead">
-                Вежбај преку Drill &amp; Practice задачи, пишувај код во живо и освојувај автоматски оценки 6–10 и Топ 3% признанија.
-              </p>
-            </div>
-
-            <!-- Interactive Mini Live Preview Card -->
-            <div class="auth-preview-card">
-              <div class="auth-preview-card__head">
-                <div class="auth-preview-tabs" role="tablist" aria-label="Преглед на код">
-                  <button type="button" class="auth-preview-tab ${showcaseTab === 'htmlcss' ? 'is-active' : ''}" data-auth-showcase="htmlcss">
-                    HTML / CSS
-                  </button>
-                  <button type="button" class="auth-preview-tab ${showcaseTab === 'java' ? 'is-active' : ''}" data-auth-showcase="java">
-                    Java Drill
-                  </button>
-                </div>
-                <span class="xp-amber-pill auth-xp-bob tabular">${CQ.Icons.ui('bolt', 12)} ${escapeHtml(snippet.badge)}</span>
+            <div class="retro-window__body">
+              <div class="crt-tab-row">
+                <button type="button" class="arcade-btn arcade-btn--xs ${showcaseTab === 'htmlcss' ? 'arcade-btn--gold' : ''}" data-auth-showcase="htmlcss">HTML/CSS</button>
+                <button type="button" class="arcade-btn arcade-btn--xs ${showcaseTab === 'java' ? 'arcade-btn--gold' : ''}" data-auth-showcase="java">JAVA DRILL</button>
+                <span class="pixel-chip pixel-chip--emerald tabular">${escapeHtml(snippet.badge)}</span>
               </div>
 
-              <pre class="auth-preview-code"><code>${CQ.highlightCode(snippet.code)}</code></pre>
+              <pre class="crt-code-screen"><code>${CQ.highlightCode(snippet.code)}</code></pre>
 
-              <!-- Live Mini-Ranking Teaser -->
-              <div class="auth-rank-teaser">
-                <div class="auth-rank-teaser__head">
-                  <span class="muted-xs">Во живо · Топ 3 од ${totalStudents} ученици</span>
-                  <span class="vanguard-inline">${CQ.Icons.vanguardDiamond(11)} ТОП 3% ПРИЗНАНИЕ</span>
+              <div class="cabinet-scores-box">
+                <div class="cabinet-scores-head">
+                  <span class="pixel-label-gold">TOP 3 HIGH SCORES (${totalStudents} PLAYERS)</span>
+                  <span class="pixel-chip pixel-chip--emerald">TOP 3% AWARD</span>
                 </div>
-                <div class="auth-rank-teaser__rows">
-                  ${top3.map((stu) => `
-                    <div class="auth-teaser-row">
-                      <span class="auth-teaser-rank tabular">${CQ.Icons.rankIndicator(stu.rank, 15)} #${stu.rank}</span>
+                <div class="cabinet-scores-list">
+                  ${top3.map((stu, idx) => `
+                    <div class="cabinet-score-row">
+                      <span class="cabinet-rank cabinet-rank--${idx + 1} tabular">${idx === 0 ? '1ST' : idx === 1 ? '2ND' : '3RD'}</span>
                       ${CQ.Icons.avatar(stu, 24)}
-                      <strong class="auth-teaser-name">${escapeHtml(stu.username)}</strong>
-                      <span class="grade-pill grade-pill--${stu.officialGrade} tabular">Оценка ${stu.officialGrade}</span>
-                      <span class="auth-teaser-xp tabular">${stu.totalXp.toLocaleString()} XP</span>
+                      <strong class="cabinet-name">${escapeHtml(stu.username)}</strong>
+                      <span class="pixel-grade-chip pixel-grade-chip--${stu.officialGrade} tabular">GR.${stu.officialGrade}</span>
+                      <span class="cabinet-xp tabular">${stu.totalXp.toLocaleString()} XP</span>
                     </div>
                   `).join('')}
                 </div>
               </div>
-            </div>
 
-            <ul class="auth-highlights">
-              <li>${CQ.Icons.ui('checkCircle', 14)} <span>9 теми по Информатика + Live HTML/CSS Sandbox</span></li>
-              <li>${CQ.Icons.ui('shield', 14)} <span>Фер-плеј XP: 0 XP за случајно погодување</span></li>
-              <li>${CQ.Icons.ui('trophy', 14)} <span>#1 = Оценка 10 · #2–#5 = Оценка 9 · Топ 3% Бонус</span></li>
-            </ul>
+              <div class="arcade-rules-mini">
+                <span>★ #1 = GRADE 10</span>
+                <span>★ #2–#5 = GRADE 9</span>
+                <span>★ 0 XP FOR GUESSING</span>
+              </div>
+            </div>
           </section>
 
-          <!-- RIGHT PANEL: Sleek Auth Card -->
-          <section class="auth-form-panel" aria-label="Најава или регистрација">
-            <div class="auth-card ${auth.shake ? 'is-shaking' : ''}" id="auth-card">
-              <!-- Expressive CodeQuest Mentor Mascot Header -->
-              <div class="auth-mascot-stage" id="auth-mascot-stage">
-                ${CQ.Mascot ? CQ.Mascot.renderSvg({ state: mascotState, size: 74, id: 'auth-mascot-svg' }) : ''}
-                <div class="auth-mascot-caption">
-                  <span class="auth-mascot-name">Бит · CodeQuest Ментор</span>
+          <!-- RIGHT CABINET SCREEN: START GAME / PLAYER SELECT -->
+          <section class="retro-window ${auth.shake ? 'is-shaking' : ''}" id="auth-card" aria-label="Player Select">
+            <div class="retro-window__bar retro-window__bar--accent">
+              <span class="retro-window__title">${mode === 'login' ? '1P START // SIGN IN' : 'PLAYER SELECT // NEW GAME'}</span>
+              <span class="retro-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+
+            <div class="retro-window__body">
+              <div class="auth-mascot-box">
+                ${CQ.Mascot ? CQ.Mascot.renderSvg({ state: mascotState, size: 68, id: 'auth-mascot-svg' }) : ''}
+                <div class="auth-mascot-dialog">
+                  <span class="pixel-label-sky">BIT // ARCADE MENTOR</span>
                   <p id="auth-mascot-line">${escapeHtml(mascotLine)}</p>
                 </div>
               </div>
 
-              <div class="auth-segmented" role="tablist" aria-label="Режим на автентикација">
-                <button type="button" class="auth-seg-btn ${mode === 'login' ? 'is-active' : ''}" data-auth-mode="login" role="tab" aria-selected="${mode === 'login'}">
-                  ${CQ.Icons.ui('user', 14)} Најава
+              <div class="arcade-mode-switch" role="tablist" aria-label="Auth Mode">
+                <button type="button" class="arcade-btn ${mode === 'login' ? 'arcade-btn--gold' : ''}" data-auth-mode="login" role="tab" aria-selected="${mode === 'login'}">
+                  START GAME
                 </button>
-                <button type="button" class="auth-seg-btn ${mode === 'signup' ? 'is-active' : ''}" data-auth-mode="signup" role="tab" aria-selected="${mode === 'signup'}">
-                  ${CQ.Icons.ui('userPlus', 14)} Креирај профил
+                <button type="button" class="arcade-btn ${mode === 'signup' ? 'arcade-btn--emerald' : ''}" data-auth-mode="signup" role="tab" aria-selected="${mode === 'signup'}">
+                  NEW PLAYER
                 </button>
               </div>
 
               ${mode === 'login' ? `
-                <div class="auth-card__intro">
-                  <h2>Добредојде назад</h2>
-                  <p class="muted">Најави се со твојот ученички профил за да продолжиш со вежбање.</p>
-                </div>
-
-                <form id="auth-login-form" class="auth-form" novalidate>
-                  <div class="auth-field">
-                    <label for="auth-login-id">Корисничко име или е-пошта</label>
-                    <input
-                      type="text"
-                      id="auth-login-id"
-                      name="identifier"
-                      placeholder="пр. Elena_Web16 или elena@codequest.mk"
-                      value="${escapeHtml(auth.loginId || '')}"
-                      autocomplete="username"
-                      required
-                    />
+                <form id="auth-login-form" class="arcade-form" novalidate>
+                  <div class="arcade-field">
+                    <label for="auth-login-id">PLAYER NAME OR EMAIL</label>
+                    <input type="text" id="auth-login-id" name="identifier" placeholder="Elena_Web16" value="${escapeHtml(auth.loginId || '')}" autocomplete="username" required />
                   </div>
 
-                  <div class="auth-field">
-                    <label for="auth-login-pass">Лозинка</label>
-                    <div class="auth-pass-wrap">
-                      <input
-                        type="${showLoginPass ? 'text' : 'password'}"
-                        id="auth-login-pass"
-                        name="password"
-                        placeholder="Внеси лозинка (демо: codequest)"
-                        value="${escapeHtml(auth.loginPass || '')}"
-                        autocomplete="current-password"
-                        required
-                      />
-                      <button type="button" class="auth-eye-btn" data-toggle-pass="login" aria-label="${showLoginPass ? 'Скриј лозинка' : 'Прикажи лозинка'}">
+                  <div class="arcade-field">
+                    <label for="auth-login-pass">SECRET PASSWORD</label>
+                    <div class="arcade-pass-wrap">
+                      <input type="${showLoginPass ? 'text' : 'password'}" id="auth-login-pass" name="password" placeholder="codequest" value="${escapeHtml(auth.loginPass || '')}" autocomplete="current-password" required />
+                      <button type="button" class="arcade-eye-btn" data-toggle-pass="login" aria-label="Toggle password">
                         ${CQ.Icons.ui(showLoginPass ? 'eyeOff' : 'eye', 16)}
                       </button>
                     </div>
                   </div>
 
-                  <div class="auth-options-row">
-                    <label class="auth-check-label">
+                  <div class="arcade-form-meta">
+                    <label class="arcade-checkbox">
                       <input type="checkbox" id="auth-remember" ${auth.remember !== false ? 'checked' : ''} />
-                      <span>Запомни ме на овој уред</span>
+                      <span>SAVE MEMORY CARD</span>
                     </label>
-                    <span class="muted-xs tabular">Лозинка: <code>codequest</code></span>
+                    <span class="demo-pass-hint">PASS: codequest</span>
                   </div>
 
-                  ${auth.error ? `
-                    <div class="auth-error-box reveal-anim" role="alert">
-                      ${CQ.Icons.ui('alertCircle', 15)}
-                      <span>${escapeHtml(auth.error)}</span>
-                    </div>
-                  ` : ''}
+                  ${auth.error ? `<div class="arcade-alert arcade-alert--red" role="alert">${escapeHtml(auth.error)}</div>` : ''}
 
-                  <button type="submit" class="btn btn--primary btn--lg auth-submit-btn ${auth.successState ? 'is-auth-success' : ''}" id="btn-auth-submit" ${auth.successState ? 'disabled' : ''}>
-                    ${auth.successState
-                      ? `${CQ.Icons.ui('checkCircle', 16)} Најавен! Вчитување...`
-                      : `Најави се ${CQ.Icons.ui('arrowRight', 15)}`}
+                  <button type="submit" class="arcade-btn arcade-btn--primary arcade-btn--full ${auth.successState ? 'arcade-btn--emerald' : ''}" id="btn-auth-submit" ${auth.successState ? 'disabled' : ''}>
+                    ${auth.successState ? '✓ PLAYER LOADED!' : '▶ PRESS START (SIGN IN)'}
                   </button>
                 </form>
               ` : `
-                <div class="auth-card__intro">
-                  <h2>Започни ја твојата CodeQuest авантура</h2>
-                  <p class="muted">Ќе бидеш додаден на ранг-листата во твојот клас со 0 XP и 1 ден серија.</p>
-                </div>
-
-                <form id="auth-signup-form" class="auth-form" novalidate>
-                  <div class="auth-avatar-builder">
-                    <div class="auth-avatar-preview" id="auth-avatar-preview">
-                      ${CQ.Icons.avatar(previewStudent, 52)}
-                    </div>
-                    <div class="auth-avatar-picker">
-                      <span class="muted-xs">Избери стил на аватар (иницијали од името)</span>
-                      <div class="avatar-swatches" role="radiogroup" aria-label="Боја на аватар">
-                        ${AVATAR_SWATCHES.map((sw) => `
-                          <button
-                            type="button"
-                            class="avatar-swatch ${regAvatarSeed === sw.seed ? 'is-selected' : ''}"
-                            data-pick-avatar="${sw.seed}"
-                            title="${sw.label}"
-                            aria-label="${sw.label}"
-                            style="--swatch:${sw.color}"
-                          ></button>
-                        `).join('')}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="auth-field">
-                    <div class="auth-field__label-row">
-                      <label for="auth-reg-username">Корисничко име</label>
-                      <span class="avail-badge avail-badge--${avail.status}" id="auth-username-status">
-                        ${avail.status === 'available' ? `${CQ.Icons.ui('check', 12)} ${avail.message}` : avail.message}
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      id="auth-reg-username"
-                      name="username"
-                      placeholder="пр. Marko_Code17"
-                      value="${escapeHtml(regUsername)}"
-                      autocomplete="username"
-                      maxlength="20"
-                      required
-                    />
-                  </div>
-
-                  <div class="auth-field">
-                    <label>Клас</label>
-                    <div class="auth-class-grid" role="radiogroup" aria-label="Избери клас">
-                      ${['10A', '10B', '11A', '11B'].map((clsId) => `
-                        <button type="button" class="auth-class-pill ${regClass === clsId ? 'is-active' : ''}" data-pick-class="${clsId}">
-                          ${clsId}
+                <form id="auth-signup-form" class="arcade-form" novalidate>
+                  <div class="arcade-field">
+                    <label>CHARACTER SELECT</label>
+                    <div class="char-select-grid" role="radiogroup" aria-label="Select Character Avatar">
+                      ${AVATAR_CHARACTERS.map((ch) => `
+                        <button type="button" class="char-slot ${regAvatarSeed === ch.seed ? 'is-selected' : ''}" data-pick-avatar="${ch.seed}" style="--char-color:${ch.color}">
+                          <span class="char-slot__avatar" ${regAvatarSeed === ch.seed ? 'id="auth-avatar-preview"' : ''}>
+                            ${CQ.Icons.avatar({ username: regUsername.trim() || 'P1', avatarSeed: ch.seed }, 34)}
+                          </span>
+                          <span class="char-slot__name">${ch.name}</span>
                         </button>
                       `).join('')}
                     </div>
                   </div>
 
-                  <div class="auth-field">
-                    <label for="auth-reg-pass">Лозинка</label>
-                    <div class="auth-pass-wrap">
-                      <input
-                        type="${showRegPass ? 'text' : 'password'}"
-                        id="auth-reg-pass"
-                        name="password"
-                        placeholder="Најмалку 4 карактери"
-                        value="${escapeHtml(auth.regPass || '')}"
-                        autocomplete="new-password"
-                        required
-                      />
-                      <button type="button" class="auth-eye-btn" data-toggle-pass="signup" aria-label="${showRegPass ? 'Скриј лозинка' : 'Прикажи лозинка'}">
+                  <div class="arcade-field">
+                    <div class="arcade-field__row">
+                      <label for="auth-reg-username">PLAYER HANDLE</label>
+                      <span class="avail-badge avail-badge--${avail.status}" id="auth-username-status">${escapeHtml(avail.message)}</span>
+                    </div>
+                    <input type="text" id="auth-reg-username" name="username" placeholder="Marko_16Bit" value="${escapeHtml(regUsername)}" autocomplete="username" maxlength="20" required />
+                  </div>
+
+                  <div class="arcade-field">
+                    <label>SELECT CLASS GUILD</label>
+                    <div class="class-select-4" role="radiogroup" aria-label="Select Class">
+                      ${['10A', '10B', '11A', '11B'].map((clsId) => `
+                        <button type="button" class="arcade-btn arcade-btn--xs ${regClass === clsId ? 'arcade-btn--lavender' : ''}" data-pick-class="${clsId}">${clsId}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+
+                  <div class="arcade-field">
+                    <label for="auth-reg-pass">SECRET PASSWORD</label>
+                    <div class="arcade-pass-wrap">
+                      <input type="${showRegPass ? 'text' : 'password'}" id="auth-reg-pass" name="password" placeholder="Min 4 chars" value="${escapeHtml(auth.regPass || '')}" autocomplete="new-password" required />
+                      <button type="button" class="arcade-eye-btn" data-toggle-pass="signup" aria-label="Toggle password">
                         ${CQ.Icons.ui(showRegPass ? 'eyeOff' : 'eye', 16)}
                       </button>
                     </div>
                   </div>
 
-                  ${auth.error ? `
-                    <div class="auth-error-box reveal-anim" role="alert">
-                      ${CQ.Icons.ui('alertCircle', 15)}
-                      <span>${escapeHtml(auth.error)}</span>
-                    </div>
-                  ` : ''}
+                  ${auth.error ? `<div class="arcade-alert arcade-alert--red" role="alert">${escapeHtml(auth.error)}</div>` : ''}
 
-                  <button type="submit" class="btn btn--primary btn--lg auth-submit-btn ${auth.successState ? 'is-auth-success' : ''}" id="btn-auth-submit" ${auth.successState ? 'disabled' : ''}>
-                    ${auth.successState
-                      ? `${CQ.Icons.ui('checkCircle', 16)} Профилот е креиран!`
-                      : `${CQ.Icons.ui('rocket', 15)} Започни авантура (Start Quest)`}
+                  <button type="submit" class="arcade-btn arcade-btn--emerald arcade-btn--full" id="btn-auth-submit" ${auth.successState ? 'disabled' : ''}>
+                    ${auth.successState ? '✓ CHARACTER CREATED!' : '▶ CREATE PLAYER & START'}
                   </button>
                 </form>
               `}
 
-              <div class="auth-divider"><span>или брз пристап за тестирање</span></div>
-
-              <button type="button" class="btn btn--subtle auth-demo-btn" id="btn-demo-login">
-                ${CQ.Icons.avatar({ username: 'Elena_Web16', avatarSeed: 7 }, 24)}
-                <span>Продолжи како демо ученик <strong>(Elena_Web16)</strong></span>
-                ${CQ.Icons.ui('arrowRight', 14)}
-              </button>
+              <div class="arcade-demo-strip">
+                <button type="button" class="arcade-demo-blink" id="btn-demo-login">
+                  &gt;&gt; CONTINUE AS DEMO PLAYER (Elena_Web16) &lt;&lt;
+                </button>
+              </div>
             </div>
           </section>
         </div>

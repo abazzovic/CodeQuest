@@ -31,17 +31,17 @@
         <svg${idAttr} class="cq-mascot mascot--${escapeHtml(pose)}" width="${size}" height="${size}" viewBox="0 0 96 96" fill="none" role="img" aria-label="CodeQuest Ментор (${escapeHtml(pose)})">
           <!-- Celebratory geometric sparkles & checkmark burst -->
           <g class="m-sparkles" aria-hidden="true">
-            <path d="M16 20L18 14L20 20L26 22L20 24L18 30L16 24L10 22Z" fill="#F59E0B"/>
-            <path d="M77 16L78.5 11.5L80 16L84.5 17.5L80 19L78.5 23.5L77 19L72.5 17.5Z" fill="#10B981"/>
-            <circle cx="82" cy="34" r="2.6" fill="#06B6D4"/>
-            <circle cx="14" cy="38" r="2.2" fill="#6366F1"/>
+            <path d="M16 20L18 14L20 20L26 22L20 24L18 30L16 24L10 22Z" fill="#FFD166"/>
+            <path d="M77 16L78.5 11.5L80 16L84.5 17.5L80 19L78.5 23.5L77 19L72.5 17.5Z" fill="#06D6A0"/>
+            <circle cx="82" cy="34" r="2.6" fill="#EF476F"/>
+            <circle cx="14" cy="38" r="2.2" fill="#118AB2"/>
           </g>
 
           <!-- Thinking subtle pulsing indicator -->
           <g class="m-thought" aria-hidden="true">
-            <circle class="m-dot m-dot-1" cx="73" cy="24" r="2.2" fill="#06B6D4"/>
-            <circle class="m-dot m-dot-2" cx="80" cy="18" r="2.8" fill="#6366F1"/>
-            <circle class="m-dot m-dot-3" cx="87" cy="12" r="3.4" fill="#818CF8"/>
+            <circle class="m-dot m-dot-1" cx="73" cy="24" r="2.2" fill="#FFD166"/>
+            <circle class="m-dot m-dot-2" cx="80" cy="18" r="2.8" fill="#EF476F"/>
+            <circle class="m-dot m-dot-3" cx="87" cy="12" r="3.4" fill="#8338EC"/>
           </g>
 
           <!-- Ground shadow (scales subtly with floating/jumping) -->
@@ -50,67 +50,67 @@
           <!-- Main animated body group -->
           <g class="m-body">
             <!-- Torso / Hoodie Core -->
-            <rect class="m-torso" x="28" y="61" width="40" height="20" rx="9" fill="var(--mascot-shell)" stroke="var(--mascot-stroke)" stroke-width="1.8"/>
-            <path d="M40 67L36 71L40 75" stroke="#06B6D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M56 67L60 71L56 75" stroke="#06B6D4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <line x1="50" y1="66" x2="46" y2="76" stroke="#818CF8" stroke-width="1.6" stroke-linecap="round"/>
+            <rect class="m-torso" x="28" y="61" width="40" height="20" rx="4" fill="var(--mascot-shell)" stroke="var(--mascot-stroke)" stroke-width="2.4"/>
+            <path d="M40 67L36 71L40 75" stroke="#06D6A0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+            <path d="M56 67L60 71L56 75" stroke="#06D6A0" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+            <line x1="50" y1="66" x2="46" y2="76" stroke="#FFD166" stroke-width="1.8" stroke-linecap="square"/>
 
             <!-- Head group (tilts in thinking, nods in typing) -->
             <g class="m-head">
               <!-- Minimalist antenna node -->
-              <line x1="48" y1="19" x2="48" y2="12" stroke="var(--mascot-stroke)" stroke-width="1.8" stroke-linecap="round"/>
-              <circle class="m-led" cx="48" cy="10" r="3.4" fill="#6366F1"/>
+              <line x1="48" y1="19" x2="48" y2="12" stroke="var(--mascot-stroke)" stroke-width="2.4" stroke-linecap="square"/>
+              <circle class="m-led" cx="48" cy="10" r="3.6" fill="#FFD166" stroke="#000000" stroke-width="1.4"/>
 
               <!-- Side ear pods -->
-              <rect x="19" y="34" width="5" height="14" rx="2.5" fill="var(--mascot-accent)" stroke="var(--mascot-stroke)" stroke-width="1.4"/>
-              <rect x="72" y="34" width="5" height="14" rx="2.5" fill="var(--mascot-accent)" stroke="var(--mascot-stroke)" stroke-width="1.4"/>
+              <rect x="19" y="34" width="5" height="14" rx="1.5" fill="var(--mascot-accent)" stroke="var(--mascot-stroke)" stroke-width="2"/>
+              <rect x="72" y="34" width="5" height="14" rx="1.5" fill="var(--mascot-accent)" stroke="var(--mascot-stroke)" stroke-width="2"/>
 
               <!-- Geometric helmet/head shell -->
-              <rect x="23" y="20" width="50" height="39" rx="14" fill="var(--mascot-shell)" stroke="var(--mascot-stroke)" stroke-width="1.8"/>
+              <rect x="23" y="20" width="50" height="39" rx="6" fill="var(--mascot-shell)" stroke="var(--mascot-stroke)" stroke-width="2.4"/>
               <!-- Specular top highlight -->
-              <path d="M33 23.5H63" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M31 24H65" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="2" stroke-linecap="square"/>
 
-              <!-- Dark sleek visor screen -->
-              <rect x="29" y="28" width="38" height="23" rx="8" fill="#0B0E14" stroke="#6366F1" stroke-opacity="0.45" stroke-width="1.3"/>
+              <!-- CRT visor screen -->
+              <rect x="29" y="28" width="38" height="23" rx="3" fill="#0B0D18" stroke="#06D6A0" stroke-width="1.6"/>
 
-              <!-- Minimalist tech-glasses rim accent -->
-              <rect x="31" y="31" width="15" height="14" rx="4" stroke="#06B6D4" stroke-opacity="0.28" stroke-width="1"/>
-              <rect x="50" y="31" width="15" height="14" rx="4" stroke="#06B6D4" stroke-opacity="0.28" stroke-width="1"/>
+              <!-- Minimalist pixel-glasses rim accent -->
+              <rect x="31" y="31" width="15" height="14" rx="2" stroke="#118AB2" stroke-opacity="0.55" stroke-width="1.2"/>
+              <rect x="50" y="31" width="15" height="14" rx="2" stroke="#118AB2" stroke-opacity="0.55" stroke-width="1.2"/>
 
               <!-- Standard expressive eyes (with cursor/input pupil tracking + blink) -->
               <g class="m-eyes-normal">
                 <g class="m-pupils">
-                  <rect class="m-eye-l" x="36" y="34.5" width="5.5" height="7" rx="2.75" fill="#E2E8F0"/>
-                  <rect class="m-eye-r" x="54.5" y="34.5" width="5.5" height="7" rx="2.75" fill="#E2E8F0"/>
-                  <circle cx="38" cy="36.5" r="1.1" fill="#06B6D4"/>
-                  <circle cx="56.5" cy="36.5" r="1.1" fill="#06B6D4"/>
+                  <rect class="m-eye-l" x="36" y="34.5" width="5.5" height="7" rx="1" fill="#06D6A0"/>
+                  <rect class="m-eye-r" x="54.5" y="34.5" width="5.5" height="7" rx="1" fill="#06D6A0"/>
+                  <rect x="37" y="35.5" width="2" height="2" fill="#FFFFFF"/>
+                  <rect x="55.5" y="35.5" width="2" height="2" fill="#FFFFFF"/>
                 </g>
               </g>
 
               <!-- Happy curved eyes (shown only in celebrating state) -->
               <g class="m-eyes-happy">
-                <path d="M34.5 39C36.5 35.5 41 35.5 43 39" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/>
-                <path d="M53 39C55 35.5 59.5 35.5 61.5 39" stroke="#10B981" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M34.5 39C36.5 35.5 41 35.5 43 39" stroke="#FFD166" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M53 39C55 35.5 59.5 35.5 61.5 39" stroke="#FFD166" stroke-width="2.6" stroke-linecap="round"/>
               </g>
 
               <!-- Subtle digital mouth line -->
-              <path class="m-mouth-idle" d="M44 46.5Q48 48.5 52 46.5" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round"/>
-              <path class="m-mouth-happy" d="M42.5 45.5Q48 50.5 53.5 45.5" stroke="#10B981" stroke-width="1.8" stroke-linecap="round"/>
+              <path class="m-mouth-idle" d="M44 46.5Q48 48.5 52 46.5" stroke="#06D6A0" stroke-width="1.8" stroke-linecap="square"/>
+              <path class="m-mouth-happy" d="M42.5 45.5Q48 50.5 53.5 45.5" stroke="#FFD166" stroke-width="2" stroke-linecap="round"/>
             </g>
 
             <!-- Mini floating code-pad (visible during typing) -->
             <g class="m-pad">
-              <rect x="31" y="69" width="34" height="12" rx="3" fill="#151922" stroke="#06B6D4" stroke-width="1.3"/>
-              <line x1="36" y1="73.5" x2="48" y2="73.5" stroke="#6366F1" stroke-width="1.5" stroke-linecap="round"/>
-              <line x1="36" y1="77" x2="57" y2="77" stroke="#10B981" stroke-width="1.4" stroke-linecap="round"/>
+              <rect x="31" y="69" width="34" height="12" rx="2" fill="#0B0D18" stroke="#FFD166" stroke-width="1.6"/>
+              <line x1="36" y1="73.5" x2="48" y2="73.5" stroke="#06D6A0" stroke-width="1.8" stroke-linecap="square"/>
+              <line x1="36" y1="77" x2="57" y2="77" stroke="#EF476F" stroke-width="1.6" stroke-linecap="square"/>
             </g>
 
             <!-- Floating Articulated Hands (cover eyes in shy/peek, tap in typing, chin in thinking) -->
             <g class="m-hand-l">
-              <rect x="14" y="61" width="12" height="9" rx="4.5" fill="var(--mascot-hand)" stroke="var(--mascot-stroke)" stroke-width="1.6"/>
+              <rect x="14" y="61" width="12" height="9" rx="2" fill="var(--mascot-hand)" stroke="var(--mascot-stroke)" stroke-width="2"/>
             </g>
             <g class="m-hand-r">
-              <rect x="70" y="61" width="12" height="9" rx="4.5" fill="var(--mascot-hand)" stroke="var(--mascot-stroke)" stroke-width="1.6"/>
+              <rect x="70" y="61" width="12" height="9" rx="2" fill="var(--mascot-hand)" stroke="var(--mascot-stroke)" stroke-width="2"/>
             </g>
           </g>
         </svg>

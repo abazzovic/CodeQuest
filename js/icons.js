@@ -10,13 +10,13 @@
     trophy(metal, size) {
       const s = size || 22;
       const palettes = {
-        gold:   { stroke: '#F59E0B', fill: 'rgba(245, 158, 11, 0.18)' },
-        silver: { stroke: '#94A3B8', fill: 'rgba(148, 163, 184, 0.16)' },
-        bronze: { stroke: '#D97706', fill: 'rgba(217, 119, 6, 0.16)' }
+        gold:   { stroke: '#FFD166', fill: 'rgba(255, 209, 102, 0.25)' },
+        silver: { stroke: '#CBD5E1', fill: 'rgba(203, 213, 225, 0.22)' },
+        bronze: { stroke: '#F4845F', fill: 'rgba(244, 132, 95, 0.22)' }
       };
       const p = palettes[metal] || palettes.gold;
       return `
-        <svg class="cq-trophy cq-trophy--${metal}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${p.stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <svg class="cq-trophy cq-trophy--${metal}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${p.stroke}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
           <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
           <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="${p.fill}"/>
@@ -30,11 +30,11 @@
     specialBadge(rank, size) {
       const s = size || 24;
       const isFourth = rank === 4;
-      const stroke = isFourth ? '#6366F1' : '#06B6D4';
-      const fill = isFourth ? 'rgba(99, 102, 241, 0.16)' : 'rgba(6, 182, 212, 0.14)';
+      const stroke = isFourth ? '#8338EC' : '#118AB2';
+      const fill = isFourth ? 'rgba(131, 56, 236, 0.22)' : 'rgba(17, 138, 178, 0.22)';
       return `
         <svg class="cq-special-badge cq-special-badge--${rank}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2.5 19.5 6v6c0 5-3.4 8.5-7.5 9.5C7.9 20.5 4.5 17 4.5 12V6L12 2.5Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M12 2.5 19.5 6v6c0 5-3.4 8.5-7.5 9.5C7.9 20.5 4.5 17 4.5 12V6L12 2.5Z" fill="${fill}" stroke="${stroke}" stroke-width="1.55" stroke-linejoin="round"/>
           <text x="12" y="15" text-anchor="middle" fill="${stroke}" font-size="9" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace">${rank}</text>
         </svg>
       `;
@@ -43,10 +43,23 @@
     vanguardDiamond(size) {
       const s = size || 15;
       return `
-        <svg class="cq-vanguard-icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 3h12l4 6-10 13L2 9Z" fill="rgba(16, 185, 129, 0.16)"/>
+        <svg class="cq-vanguard-icon" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#06D6A0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3h12l4 6-10 13L2 9Z" fill="rgba(6, 214, 160, 0.22)"/>
           <path d="M11 3 8 9l4 13 4-13-3-6"/>
           <path d="M2 9h20"/>
+        </svg>
+      `;
+    },
+
+    /**
+     * Hand-drawn SVG marker squiggle underline (used sparingly under focal words)
+     */
+    squiggle(width, color) {
+      const w = width || 110;
+      const c = color || 'currentColor';
+      return `
+        <svg class="hand-squiggle" width="${w}" height="10" viewBox="0 0 120 10" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 7.5C22 2.2 44 8.8 66 4.2C84 1.2 102 6.8 118 3.5" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
         </svg>
       `;
     },
@@ -114,12 +127,12 @@
       const s = size || 38;
       const seed = student.avatarSeed || 1;
       const palettes = [
-        { bg: '#161B2E', shape: '#6366F1', accent: '#06B6D4', hi: '#A5B4FC' },
-        { bg: '#132425', shape: '#10B981', accent: '#06B6D4', hi: '#6EE7B7' },
-        { bg: '#231D15', shape: '#F59E0B', accent: '#D97706', hi: '#FDE68A' },
-        { bg: '#1C182C', shape: '#818CF8', accent: '#6366F1', hi: '#C7D2FE' },
-        { bg: '#14202C', shape: '#06B6D4', accent: '#3B82F6', hi: '#67E8F9' },
-        { bg: '#1F1B24', shape: '#94A3B8', accent: '#6366F1', hi: '#E2E8F0' }
+        { bg: '#1A1B2E', shape: '#FFD166', accent: '#EF476F', hi: '#FFF7D6' },
+        { bg: '#112224', shape: '#06D6A0', accent: '#FFD166', hi: '#D4FFF1' },
+        { bg: '#261426', shape: '#EF476F', accent: '#FFD166', hi: '#FFD6E0' },
+        { bg: '#122236', shape: '#118AB2', accent: '#06D6A0', hi: '#D0F0FF' },
+        { bg: '#1E1533', shape: '#8338EC', accent: '#FFD166', hi: '#EAD8FF' },
+        { bg: '#231D15', shape: '#FFD166', accent: '#118AB2', hi: '#FFF4CC' }
       ];
       const pal = palettes[seed % palettes.length];
       const pattern = seed % 4;
@@ -155,9 +168,10 @@
 
       return `
         <svg class="cq-avatar" width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" role="img" aria-label="${student.username} avatar">
-          <rect width="48" height="48" rx="9" fill="${pal.bg}"/>
+          <rect width="48" height="48" rx="4" fill="${pal.bg}"/>
           ${geo}
-          <text x="24" y="28.5" text-anchor="middle" fill="${pal.hi}" font-size="13.5" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="-0.03em">${initials}</text>
+          <rect x="1.5" y="1.5" width="45" height="45" rx="3" stroke="#000000" stroke-width="3"/>
+          <text x="24" y="29" text-anchor="middle" fill="${pal.hi}" font-size="13.5" font-weight="700" font-family="'JetBrains Mono', ui-monospace, monospace" letter-spacing="-0.03em">${initials}</text>
         </svg>
       `;
     }
