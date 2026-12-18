@@ -724,6 +724,11 @@
               <div class="mini-track" style="margin-top:6px;"><div class="mini-fill" style="width:${me.levelProgressPct}%"></div></div>
             </div>
           </div>
+          <div class="profile-signout-col">
+            <button class="btn btn--sm btn--subtle" data-sign-out="true" title="Одјави се (напредокот останува зачуван)">
+              ${CQ.Icons.ui('logOut', 14)} Одјава
+            </button>
+          </div>
         </section>
 
         <!-- Статистика за успешноста -->

@@ -6,6 +6,107 @@
 
   const CQ = (global.CodeQuest = global.CodeQuest || {});
   const STORAGE_KEY = 'codequest_mk_drill_v2';
+  const SESSION_KEY = 'codequest_active_session_v1';
+
+  /**
+   * Deterministic local hash for prototype password storage (never stores plaintext)
+   */
+  CQ.hashPassword = function (plain) {
+    const str = 'cq_salt_2026::' + String(plain || '');
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return 'cqh_' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+  };
+
+  function createDefaultAuthAccounts() {
+    const demoHash = CQ.hashPassword('codequest');
+    return [
+      { studentId: 'stu-me', username: 'Elena_Web16', email: 'elena@codequest.mk', passwordHash: demoHash },
+      { studentId: 'stu-01', username: 'Aria_GridMaster', email: 'aria@codequest.mk', passwordHash: demoHash },
+      { studentId: 'stu-20', username: 'Damir_CSS', email: 'damir@codequest.mk', passwordHash: demoHash }
+    ];
+  }
+
+  function createFreshActivity7d() {
+    const dayNames = ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'];
+    const now = new Date();
+    return Array.from({ length: 7 }, (_, idx) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - idx));
+      return {
+        label: idx === 6 ? 'Денес' : dayNames[d.getDay()],
+        dateStr: `${d.getDate()}.${d.getMonth() + 1}`,
+        xp: 0,
+        actions: 0
+      };
+    });
+  }
+
+  function createFreshUserProfile(username) {
+    return {
+      rivalStudentId: null,
+      comboStreak: 0,
+      completedLessons: [],
+      solvedExercises: {},
+      exerciseAttempts: {},
+      completedProjects: [],
+      solvedDrills: {},
+      drillMistakes: [],
+      drillAttempts: {},
+      adaptiveEnabled: true,
+      adaptiveDifficulty: 'easy',
+      adaptiveCorrectStreak: 0,
+      adaptiveWrongStreak: 0,
+      mistakesFixedCount: 0,
+      hintsUsedCount: 0,
+      dailyTaskProgress: {
+        'dt-drill': { count: 0, claimed: false },
+        'dt-mistakes': { count: 0, claimed: false },
+        'dt-hard': { count: 0, claimed: false }
+      },
+      dailyActivity7d: createFreshActivity7d(),
+      activityLog: [
+        { time: 'Сега', text: `Добредојде во CodeQuest, ${username}! Твојата серија од 1 ден започна.`, xp: 0, type: 'streak' }
+      ]
+    };
+  }
+
+  const PROFILE_KEYS = [
+    'rivalStudentId', 'comboStreak', 'completedLessons', 'solvedExercises', 'exerciseAttempts',
+    'completedProjects', 'solvedDrills', 'drillMistakes', 'drillAttempts', 'adaptiveEnabled',
+    'adaptiveDifficulty', 'adaptiveCorrectStreak', 'adaptiveWrongStreak', 'mistakesFixedCount',
+    'hintsUsedCount', 'dailyTaskProgress', 'dailyActivity7d', 'activityLog'
+  ];
+
+  function snapshotActiveProfile(state) {
+    if (!state || !state.activeStudentId) return;
+    state.userProfiles = state.userProfiles || {};
+    const snap = {};
+    PROFILE_KEYS.forEach((k) => {
+      snap[k] = JSON.parse(JSON.stringify(state[k] !== undefined ? state[k] : null));
+    });
+    state.userProfiles[state.activeStudentId] = snap;
+  }
+
+  function applyProfileToState(state, studentId, fallbackUsername) {
+    state.userProfiles = state.userProfiles || {};
+    const saved = state.userProfiles[studentId];
+    const source = saved || (studentId === 'stu-me' ? null : createFreshUserProfile(fallbackUsername || 'Ученик'));
+    if (source) {
+      PROFILE_KEYS.forEach((k) => {
+        if (source[k] !== undefined) {
+          state[k] = JSON.parse(JSON.stringify(source[k]));
+        }
+      });
+    }
+    state.activeStudentId = studentId;
+  }
 
   CQ.getLevelInfo = function (totalXp) {
     const tiers = CQ.LEVEL_TITLES;
@@ -361,23 +462,203 @@
         { time: 'Вчера', text: 'Совладани 3 задачи од „Компјутерски системи“ (Хардвер и софтвер)', xp: 132, type: 'lesson' }
       ],
       hallOfFame: CQ.LAST_WEEK_WINNERS.slice(),
+      authAccounts: createDefaultAuthAccounts(),
+      userProfiles: {},
       theme: 'dark'
     };
   }
 
+  CQ.getStoredSession = function () {
+    try {
+      const sRaw = global.sessionStorage.getItem(SESSION_KEY);
+      if (sRaw) return JSON.parse(sRaw);
+      const lRaw = global.localStorage.getItem(SESSION_KEY);
+      if (lRaw) return JSON.parse(lRaw);
+    } catch (err) {
+      // Ignore storage access errors
+    }
+    return null;
+  };
+
+  CQ.saveSession = function (studentId, remember) {
+    const payload = JSON.stringify({ studentId, remember: Boolean(remember), signedInAt: Date.now() });
+    try {
+      global.sessionStorage.removeItem(SESSION_KEY);
+      global.localStorage.removeItem(SESSION_KEY);
+      if (remember) {
+        global.localStorage.setItem(SESSION_KEY, payload);
+      } else {
+        global.sessionStorage.setItem(SESSION_KEY, payload);
+      }
+    } catch (err) {
+      // Ignore storage errors
+    }
+  };
+
+  CQ.clearSession = function () {
+    try {
+      global.sessionStorage.removeItem(SESSION_KEY);
+      global.localStorage.removeItem(SESSION_KEY);
+    } catch (err) {
+      // Ignore storage errors
+    }
+  };
+
+  CQ.isAuthenticated = function (state) {
+    const sess = CQ.getStoredSession();
+    if (!sess || !sess.studentId || !state || !Array.isArray(state.students)) return false;
+    return state.students.some((s) => s.id === sess.studentId);
+  };
+
+  CQ.checkUsernameAvailability = function (state, rawUsername) {
+    const cleaned = String(rawUsername || '').trim();
+    if (!cleaned) return { status: 'empty', message: '' };
+    if (cleaned.length < 3) return { status: 'invalid', message: 'Најмалку 3 карактери' };
+    if (cleaned.length > 20) return { status: 'invalid', message: 'Најмногу 20 карактери' };
+    if (!/^[a-zA-Z0-9_.\-\u0400-\u04FF]+$/.test(cleaned)) {
+      return { status: 'invalid', message: 'Само букви, бројки, _ или .' };
+    }
+    const lower = cleaned.toLowerCase();
+    const existsInRoster = (state.students || []).some((s) => s.username.toLowerCase() === lower);
+    const existsInAccounts = (state.authAccounts || []).some((a) => a.username.toLowerCase() === lower);
+    if (existsInRoster || existsInAccounts) {
+      return { status: 'taken', message: 'Корисничкото име е зафатено' };
+    }
+    return { status: 'available', message: 'Достапно корисничко име' };
+  };
+
+  CQ.loginStudentAccount = function (state, rawIdentifier, rawPassword, remember) {
+    const idClean = String(rawIdentifier || '').trim().toLowerCase();
+    const passClean = String(rawPassword || '').trim();
+
+    if (!idClean) return { ok: false, field: 'identifier', message: 'Внеси корисничко име или е-пошта.' };
+    if (!passClean) return { ok: false, field: 'password', message: 'Внеси лозинка.' };
+
+    const accounts = state.authAccounts || [];
+    const acc = accounts.find((a) => a.username.toLowerCase() === idClean || (a.email && a.email.toLowerCase() === idClean));
+
+    if (!acc) {
+      return {
+        ok: false,
+        field: 'identifier',
+        message: 'Не постои профил со тоа корисничко име или е-пошта. Обиди се со Elena_Web16 или креирај нов профил.'
+      };
+    }
+
+    if (acc.passwordHash !== CQ.hashPassword(passClean)) {
+      return { ok: false, field: 'password', message: 'Погрешна лозинка. (Демо лозинка: codequest)' };
+    }
+
+    const stu = state.students.find((s) => s.id === acc.studentId);
+    if (!stu) return { ok: false, field: 'identifier', message: 'Профилот не е пронајден на ранг-листата.' };
+
+    snapshotActiveProfile(state);
+    applyProfileToState(state, stu.id, stu.username);
+    CQ.saveSession(stu.id, remember);
+    CQ.saveState(state);
+    return { ok: true, student: stu, isNewUser: false };
+  };
+
+  CQ.loginAsDemoStudent = function (state, remember) {
+    const stu = state.students.find((s) => s.id === 'stu-me') || state.students[0];
+    if (!stu) return { ok: false, message: 'Демо ученикот не е достапен.' };
+    snapshotActiveProfile(state);
+    applyProfileToState(state, stu.id, stu.username);
+    CQ.saveSession(stu.id, remember !== false);
+    CQ.saveState(state);
+    return { ok: true, student: stu, isNewUser: false };
+  };
+
+  CQ.registerStudentAccount = function (state, payload) {
+    const username = String((payload && payload.username) || '').trim();
+    const classId = (payload && payload.classId) || '10A';
+    const avatarSeed = Number((payload && payload.avatarSeed) || 1);
+    const password = String((payload && payload.password) || '').trim();
+    const remember = payload && payload.remember !== false;
+
+    const avail = CQ.checkUsernameAvailability(state, username);
+    if (avail.status !== 'available') {
+      return { ok: false, field: 'username', message: avail.message || 'Внеси валидно корисничко име.' };
+    }
+    if (password.length < 4) {
+      return { ok: false, field: 'password', message: 'Лозинката мора да има најмалку 4 карактери.' };
+    }
+
+    snapshotActiveProfile(state);
+
+    const newId = 'stu-usr-' + Date.now();
+    const newRankPos = state.students.length + 1;
+    const newStudent = {
+      id: newId,
+      isCurrentUser: true,
+      username,
+      fullName: username,
+      age: 16,
+      classId,
+      totalXp: 0,
+      weeklyXp: 0,
+      prevWeeklyXp: 0,
+      prevOverallRank: newRankPos,
+      lessonsCompleted: 0,
+      totalLessons: 24,
+      accuracy: 0,
+      totalAnswered: 0,
+      totalCorrect: 0,
+      streak: 1,
+      projectsCompleted: 0,
+      avatarSeed,
+      accent: '#6366F1'
+    };
+
+    state.students.push(newStudent);
+    state.authAccounts = state.authAccounts || [];
+    state.authAccounts.push({
+      studentId: newId,
+      username,
+      email: username.toLowerCase().replace(/[^a-z0-9]/g, '') + '@codequest.mk',
+      passwordHash: CQ.hashPassword(password)
+    });
+
+    const freshProfile = createFreshUserProfile(username);
+    state.userProfiles = state.userProfiles || {};
+    state.userProfiles[newId] = freshProfile;
+    applyProfileToState(state, newId, username);
+
+    CQ.saveSession(newId, remember);
+    CQ.saveState(state);
+    return { ok: true, student: newStudent, isNewUser: true };
+  };
+
+  CQ.logoutStudentAccount = function (state) {
+    snapshotActiveProfile(state);
+    CQ.saveState(state);
+    CQ.clearSession();
+  };
+
   CQ.loadState = function () {
+    let state = createDefaultState();
     try {
       const raw = global.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.students) && parsed.students.length >= 20) {
-          return Object.assign(createDefaultState(), parsed);
+          state = Object.assign(state, parsed);
+          if (!Array.isArray(state.authAccounts) || state.authAccounts.length === 0) {
+            state.authAccounts = createDefaultAuthAccounts();
+          }
         }
       }
     } catch (err) {
       // Fallback to default state if storage is unavailable
     }
-    return createDefaultState();
+    const sess = CQ.getStoredSession();
+    if (sess && sess.studentId && state.students.some((s) => s.id === sess.studentId)) {
+      if (state.activeStudentId !== sess.studentId) {
+        const stu = state.students.find((s) => s.id === sess.studentId);
+        applyProfileToState(state, sess.studentId, stu ? stu.username : 'Ученик');
+      }
+    }
+    return state;
   };
 
   CQ.saveState = function (state) {
@@ -892,14 +1173,14 @@
     const wasMistake = (state.drillMistakes || []).includes(questionId);
     const alreadySolved = Boolean(state.solvedDrills && state.solvedDrills[questionId]);
 
-    // Update student accuracy
-    student.totalAnswered = (student.totalAnswered || 40) + 1;
-    if (isCorrect) {
-      student.totalCorrect = (student.totalCorrect || Math.round(student.totalAnswered * (student.accuracy / 100))) + 1;
-    } else {
-      student.totalCorrect = student.totalCorrect || Math.round((student.totalAnswered - 1) * (student.accuracy / 100));
-    }
-    student.accuracy = Math.max(40, Math.min(100, Math.round((student.totalCorrect / student.totalAnswered) * 100)));
+    // Update student accuracy (handles 0-answered new accounts cleanly!)
+    const prevAnswered = typeof student.totalAnswered === 'number' ? student.totalAnswered : 40;
+    const prevCorrect = typeof student.totalCorrect === 'number'
+      ? student.totalCorrect
+      : Math.round(prevAnswered * ((student.accuracy || 0) / 100));
+    student.totalAnswered = prevAnswered + 1;
+    student.totalCorrect = isCorrect ? prevCorrect + 1 : prevCorrect;
+    student.accuracy = Math.max(0, Math.min(100, Math.round((student.totalCorrect / student.totalAnswered) * 100)));
 
     let adaptiveNotice = null;
 

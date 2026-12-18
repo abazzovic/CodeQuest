@@ -25,6 +25,7 @@
       search: '',
       showAll: false,
       demoOpen: false,
+      userMenuOpen: false,
       inspectStudentId: null,
       expandedBadgeId: null,
       activeProjectId: 'proj-profile-card',
@@ -34,7 +35,24 @@
       drillSession: null,
       drillAnswerDraft: null,
       drillFeedback: null,
-      drillHintOpen: false
+      drillHintOpen: false,
+      auth: {
+        mode: 'login',
+        showcaseTab: 'htmlcss',
+        loginId: '',
+        loginPass: '',
+        remember: true,
+        showLoginPass: false,
+        showRegPass: false,
+        regUsername: '',
+        regClass: '10A',
+        regAvatarSeed: 0,
+        regPass: '',
+        error: '',
+        shake: false,
+        successState: false,
+        exiting: false
+      }
     },
 
     init() {
@@ -528,6 +546,26 @@
             ${CQ.Icons.ui('sliders', 14)}
             <span>Демо</span>
           </button>
+          <div class="user-menu-wrap">
+            <button class="user-avatar-btn ${this.ui.userMenuOpen ? 'is-open' : ''}" id="btn-toggle-user-menu" aria-expanded="${this.ui.userMenuOpen ? 'true' : 'false'}" aria-haspopup="menu" title="${escapeHtml(me.username)} · Профил и одјава">
+              ${CQ.Icons.avatar(me, 26)}
+              ${CQ.Icons.ui('chevronDown', 13)}
+            </button>
+            ${this.ui.userMenuOpen ? `
+              <div class="user-dropdown reveal-anim" role="menu">
+                <div class="user-dropdown__head">
+                  <strong>${escapeHtml(me.username)}</strong>
+                  <span class="muted-xs tabular">Клас ${escapeHtml(me.classId)} · #${me.rank} · Оценка ${me.officialGrade}</span>
+                </div>
+                <button class="user-dropdown__item" data-nav="profile" role="menuitem">
+                  ${CQ.Icons.ui('user', 14)} Мој профил и награди
+                </button>
+                <button class="user-dropdown__item user-dropdown__item--danger" data-sign-out="true" role="menuitem">
+                  ${CQ.Icons.ui('logOut', 14)} Одјава (Sign Out)
+                </button>
+              </div>
+            ` : ''}
+          </div>
         `;
       }
 
@@ -598,7 +636,92 @@
       document.body.classList.toggle('has-focus-overlay', Boolean(this.ui.inspectStudentId));
     },
 
+    /* ---------------- Authentication Transitions ---------------- */
+    completeAuthSuccess(result, triggerBtn) {
+      const finishTransition = () => {
+        this.ui.auth.successState = true;
+        this.ui.auth.error = '';
+        this.renderAuthOnly();
+
+        const doEnterDashboard = () => {
+          this.ui.auth.successState = false;
+          this.ui.auth.exiting = false;
+          this.ui.auth.loginPass = '';
+          this.ui.auth.regPass = '';
+          this.ui.view = 'dashboard';
+          this.ui.userMenuOpen = false;
+          this.startDrillSession({ mode: 'topic', topicId: 'programming', difficulty: 'adaptive', stayOnCurrentView: true });
+          this.render(true);
+
+          const overall = CQ.computeRankings(this.state.students, 'overall', 'ALL');
+          const me = overall.find((s) => s.id === result.student.id) || overall[0];
+          const targetRank = me.rank > 1 ? me.rank - 1 : 1;
+          const welcomeTitle = result.isNewUser
+            ? `Добредојде во CodeQuest, ${me.username}!`
+            : `Добредојде назад, ${me.username}!`;
+          const welcomeSub = result.isNewUser
+            ? `Твојот профил е додаден во Клас ${me.classId}. Реши ја првата задача за твоите први XP!`
+            : me.rank === 1
+              ? 'Го држиш 1. место (Оценка 10). Продолжи да го браниш врвот!'
+              : `Моментално си #${me.rank}. Подготвен за напад на #${targetRank}?`;
+          this.toast(welcomeTitle, welcomeSub, result.isNewUser ? 'gold' : 'success', result.isNewUser ? 'rocket' : 'checkCircle');
+        };
+
+        if (this.prefersReducedMotion()) {
+          doEnterDashboard();
+          return;
+        }
+        setTimeout(() => {
+          this.ui.auth.exiting = true;
+          const gate = document.getElementById('auth-gate');
+          if (gate) gate.classList.add('is-exiting');
+          setTimeout(doEnterDashboard, 260);
+        }, 320);
+      };
+
+      this.runWithAnticipation(triggerBtn, finishTransition);
+    },
+
+    triggerAuthError(message) {
+      this.ui.auth.error = message;
+      this.ui.auth.shake = false;
+      this.renderAuthOnly();
+      if (!this.prefersReducedMotion()) {
+        const card = document.getElementById('auth-card');
+        if (card) {
+          card.classList.remove('is-shaking');
+          void card.offsetWidth;
+          card.classList.add('is-shaking');
+        }
+      }
+    },
+
+    renderAuthOnly() {
+      const authRoot = document.getElementById('auth-gate-root');
+      if (authRoot) authRoot.innerHTML = CQ.renderAuthGate(this.state, this.ui);
+    },
+
     render(animateView) {
+      const authRoot = document.getElementById('auth-gate-root');
+      const shellRoot = document.getElementById('app-shell-root');
+      const isAuthed = CQ.isAuthenticated(this.state);
+
+      if (!isAuthed) {
+        if (shellRoot) shellRoot.hidden = true;
+        if (authRoot) {
+          authRoot.hidden = false;
+          authRoot.innerHTML = CQ.renderAuthGate(this.state, this.ui);
+        }
+        document.body.classList.remove('has-focus-overlay');
+        return;
+      }
+
+      if (authRoot) {
+        authRoot.hidden = true;
+        authRoot.innerHTML = '';
+      }
+      if (shellRoot) shellRoot.hidden = false;
+
       this.renderTopbar();
       const root = document.getElementById('app-main');
       if (!root) return;
@@ -626,6 +749,84 @@
     /* ---------------- Global Events & Keyboard Shortcuts ---------------- */
     bindGlobalEvents() {
       document.addEventListener('click', (e) => {
+        // Close user menu dropdown when clicking outside
+        if (this.ui.userMenuOpen && !e.target.closest('.user-menu-wrap')) {
+          this.ui.userMenuOpen = false;
+          this.renderTopbar();
+        }
+
+        // Toggle user avatar dropdown in topbar
+        if (e.target.closest('#btn-toggle-user-menu')) {
+          this.ui.userMenuOpen = !this.ui.userMenuOpen;
+          this.renderTopbar();
+          return;
+        }
+
+        // Sign Out (preserves all saved progress!)
+        if (e.target.closest('[data-sign-out]')) {
+          const active = CQ.getActiveStudent(this.state);
+          CQ.logoutStudentAccount(this.state);
+          this.ui.userMenuOpen = false;
+          this.ui.demoOpen = false;
+          this.ui.inspectStudentId = null;
+          this.ui.auth.mode = 'login';
+          this.ui.auth.error = '';
+          this.ui.auth.successState = false;
+          this.ui.auth.exiting = false;
+          this.ui.auth.loginId = active ? active.username : '';
+          this.ui.auth.loginPass = '';
+          this.render();
+          this.toast('Успешна одјава', 'Твојот напредок и XP се безбедно зачувани.', 'info', 'logOut');
+          return;
+        }
+
+        // Auth Gate controls
+        const authModeBtn = e.target.closest('[data-auth-mode]');
+        if (authModeBtn) {
+          this.ui.auth.mode = authModeBtn.getAttribute('data-auth-mode');
+          this.ui.auth.error = '';
+          this.ui.auth.shake = false;
+          this.renderAuthOnly();
+          return;
+        }
+
+        const authShowcaseBtn = e.target.closest('[data-auth-showcase]');
+        if (authShowcaseBtn) {
+          this.ui.auth.showcaseTab = authShowcaseBtn.getAttribute('data-auth-showcase');
+          this.renderAuthOnly();
+          return;
+        }
+
+        const togglePassBtn = e.target.closest('[data-toggle-pass]');
+        if (togglePassBtn) {
+          const which = togglePassBtn.getAttribute('data-toggle-pass');
+          if (which === 'login') this.ui.auth.showLoginPass = !this.ui.auth.showLoginPass;
+          else this.ui.auth.showRegPass = !this.ui.auth.showRegPass;
+          this.renderAuthOnly();
+          return;
+        }
+
+        const pickAvatarBtn = e.target.closest('[data-pick-avatar]');
+        if (pickAvatarBtn) {
+          this.ui.auth.regAvatarSeed = Number(pickAvatarBtn.getAttribute('data-pick-avatar'));
+          this.renderAuthOnly();
+          return;
+        }
+
+        const pickClassBtn = e.target.closest('[data-pick-class]');
+        if (pickClassBtn) {
+          this.ui.auth.regClass = pickClassBtn.getAttribute('data-pick-class');
+          this.renderAuthOnly();
+          return;
+        }
+
+        const demoLoginBtn = e.target.closest('#btn-demo-login');
+        if (demoLoginBtn) {
+          const res = CQ.loginAsDemoStudent(this.state, true);
+          if (res.ok) this.completeAuthSuccess(res, demoLoginBtn);
+          return;
+        }
+
         if (e.target.closest('#btn-close-rankup')) {
           const root = document.getElementById('rankup-banner-root');
           if (root) root.innerHTML = '';
@@ -881,18 +1082,20 @@
           return;
         }
 
-        // Theme toggle
+        // Theme toggle (works on both Auth Gate and main app!)
         if (target.id === 'btn-toggle-theme') {
           this.state.theme = this.state.theme === 'dark' ? 'light' : 'dark';
           document.documentElement.setAttribute('data-theme', this.state.theme);
           CQ.saveState(this.state);
-          this.renderTopbar();
+          if (CQ.isAuthenticated(this.state)) this.renderTopbar();
+          else this.renderAuthOnly();
           return;
         }
 
-        // Reset demo state
+        // Reset demo state (keeps active demo session signed in)
         if (target.id === 'btn-reset-demo') {
           this.state = CQ.resetState();
+          CQ.saveSession('stu-me', true);
           this.ui.sandboxDrafts = {};
           this.ui.sandboxPrevPassed = {};
           this.ui.inspectStudentId = null;
@@ -931,8 +1134,77 @@
         }
       });
 
-      // Live Editor, Fill-in-the-blank & Leaderboard Search inputs
+      // Auth Form Submissions (Enter key & Submit button)
+      document.addEventListener('submit', (e) => {
+        if (e.target && e.target.id === 'auth-login-form') {
+          e.preventDefault();
+          const submitBtn = document.getElementById('btn-auth-submit');
+          const res = CQ.loginStudentAccount(this.state, this.ui.auth.loginId, this.ui.auth.loginPass, this.ui.auth.remember !== false);
+          if (!res.ok) {
+            this.triggerAuthError(res.message);
+            return;
+          }
+          this.completeAuthSuccess(res, submitBtn);
+          return;
+        }
+
+        if (e.target && e.target.id === 'auth-signup-form') {
+          e.preventDefault();
+          const submitBtn = document.getElementById('btn-auth-submit');
+          const res = CQ.registerStudentAccount(this.state, {
+            username: this.ui.auth.regUsername,
+            classId: this.ui.auth.regClass,
+            avatarSeed: this.ui.auth.regAvatarSeed,
+            password: this.ui.auth.regPass,
+            remember: true
+          });
+          if (!res.ok) {
+            this.triggerAuthError(res.message);
+            return;
+          }
+          this.completeAuthSuccess(res, submitBtn);
+        }
+      });
+
+      // Live Editor, Auth Inputs, Fill-in-the-blank & Leaderboard Search inputs
       document.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'auth-login-id') {
+          this.ui.auth.loginId = e.target.value;
+          this.ui.auth.error = '';
+          return;
+        }
+        if (e.target && e.target.id === 'auth-login-pass') {
+          this.ui.auth.loginPass = e.target.value;
+          this.ui.auth.error = '';
+          return;
+        }
+        if (e.target && e.target.id === 'auth-reg-pass') {
+          this.ui.auth.regPass = e.target.value;
+          this.ui.auth.error = '';
+          return;
+        }
+        if (e.target && e.target.id === 'auth-reg-username') {
+          this.ui.auth.regUsername = e.target.value;
+          this.ui.auth.error = '';
+          // Live availability & live avatar initials update without re-rendering input!
+          const avail = CQ.checkUsernameAvailability(this.state, e.target.value);
+          const statusEl = document.getElementById('auth-username-status');
+          if (statusEl) {
+            statusEl.className = `avail-badge avail-badge--${avail.status}`;
+            statusEl.innerHTML = avail.status === 'available'
+              ? `${CQ.Icons.ui('check', 12)} ${escapeHtml(avail.message)}`
+              : escapeHtml(avail.message);
+          }
+          const previewEl = document.getElementById('auth-avatar-preview');
+          if (previewEl) {
+            previewEl.innerHTML = CQ.Icons.avatar({
+              username: e.target.value.trim() || 'CQ',
+              avatarSeed: this.ui.auth.regAvatarSeed
+            }, 52);
+          }
+          return;
+        }
+
         if (e.target && e.target.id === 'drill-fill-input') {
           this.ui.drillAnswerDraft = e.target.value;
           const btn = document.getElementById('btn-check-drill');
@@ -982,8 +1254,12 @@
         }
       }, true);
 
-      // Select dropdowns
+      // Select dropdowns & checkboxes
       document.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'auth-remember') {
+          this.ui.auth.remember = e.target.checked;
+          return;
+        }
         if (e.target && e.target.id === 'drill-topic-select') {
           const curDiff = (this.ui.drillSession && this.ui.drillSession.difficulty) || 'adaptive';
           this.startDrillSession({ mode: 'topic', topicId: e.target.value, difficulty: curDiff });
@@ -1039,9 +1315,16 @@
           return;
         }
 
-        if (e.key === 'Escape' && this.ui.inspectStudentId) {
-          this.closeInspectDrawer();
-          return;
+        if (e.key === 'Escape') {
+          if (this.ui.userMenuOpen) {
+            this.ui.userMenuOpen = false;
+            this.renderTopbar();
+            return;
+          }
+          if (this.ui.inspectStudentId) {
+            this.closeInspectDrawer();
+            return;
+          }
         }
 
         const tag = e.target && e.target.tagName;
